@@ -14,7 +14,7 @@ import (
 )
 
 const (
-	AppVersion     = "v2.1.8"
+	AppVersion     = "v2.2.0"
 	GitHubRepoURL  = "https://github.com/tim-today/tim-agent"
 	GitHubReleases = "https://github.com/tim-today/tim-agent/releases"
 	GitHubAPIURL   = "https://api.github.com/repos/tim-today/tim-agent/releases/latest"
@@ -159,6 +159,14 @@ func DefaultAgents() []AgentPreset {
 			AutoApproveFlag: "--auto-approve",
 			Description:     "Google Official Gemini CLI Agent",
 			Shortcuts:       []string{"--help", "chat", "code"},
+		},
+		{
+			ID:              "antigravity",
+			Name:            "Antigravity CLI",
+			Command:         "agy",
+			AutoApproveFlag: "--yes",
+			Description:     "Google Antigravity Agent CLI",
+			Shortcuts:       []string{"--help", "chat", "status"},
 		},
 		{
 			ID:              "shell",
@@ -497,6 +505,23 @@ func LoadConfig() (*Config, error) {
 					cfg.Agents[i].Description = da.Description
 					updated = true
 				}
+			}
+		}
+		// 自动补充新增的内置 Agent（如 antigravity）
+		existingIDs := make(map[string]bool, len(cfg.Agents))
+		for _, a := range cfg.Agents {
+			existingIDs[a.ID] = true
+		}
+		for _, da := range defAgents {
+			if !existingIDs[da.ID] {
+				if len(cfg.Agents) > 0 && cfg.Agents[len(cfg.Agents)-1].ID == "shell" {
+					shellItem := cfg.Agents[len(cfg.Agents)-1]
+					cfg.Agents[len(cfg.Agents)-1] = da
+					cfg.Agents = append(cfg.Agents, shellItem)
+				} else {
+					cfg.Agents = append(cfg.Agents, da)
+				}
+				updated = true
 			}
 		}
 		if updated {

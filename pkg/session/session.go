@@ -57,6 +57,7 @@ type Session struct {
 
 	pty        PTYSession
 	buffer     *RingBuffer
+	observer   *SessionObserver
 	clients    map[*websocket.Conn]*wsClient
 	mu         sync.RWMutex
 	stopCh     chan struct{}
@@ -101,6 +102,8 @@ func newSession(id, name, shell, workDir, activeAgent, initCmd, lang string) (*S
 		clients:      make(map[*websocket.Conn]*wsClient),
 		stopCh:       make(chan struct{}),
 	}
+	s.observer = NewSessionObserver(s)
+	s.observer.Start()
 
 	// 启动后台读取协程：读取 PTY 输出，写入 RingBuffer，并向所有 WebSocket 广播
 	go s.readLoop()
@@ -132,47 +135,111 @@ func newSession(id, name, shell, workDir, activeAgent, initCmd, lang string) (*S
 	return s, nil
 }
 
-// readLoop 监听 PTY 输出
+// readLoop 监听 PTY 输出（带 20ms / 16KB 合帧批处理，大幅降低碎包与手机端渲染卡顿）
 func (s *Session) readLoop() {
 	defer func() {
 		if r := recover(); r != nil {
 			log.Printf("[Session %s] readLoop 捕获异常: %v", s.ID, r)
 		}
 	}()
-	buf := make([]byte, 4096)
+
+	chunkCh := make(chan []byte, 64)
+	errCh := make(chan error, 1)
+
+	go func() {
+		defer func() {
+			if r := recover(); r != nil {
+				log.Printf("[Session %s] ptyReader 捕获异常: %v", s.ID, r)
+			}
+		}()
+		buf := make([]byte, 4096)
+		for {
+			n, err := s.pty.Read(buf)
+			if n > 0 {
+				cp := make([]byte, n)
+				copy(cp, buf[:n])
+				select {
+				case chunkCh <- cp:
+				case <-s.stopCh:
+					return
+				}
+			}
+			if err != nil {
+				select {
+				case errCh <- err:
+				case <-s.stopCh:
+				}
+				return
+			}
+		}
+	}()
+
+	const maxBatchBytes = 16 * 1024
+	const batchDelay = 20 * time.Millisecond
+
+	var batch []byte
+	var timer *time.Timer
+	var timerC <-chan time.Time
+
+	flush := func() {
+		if len(batch) == 0 {
+			return
+		}
+		_, _ = s.buffer.Write(batch)
+		s.broadcast(websocket.BinaryMessage, batch)
+		if s.observer != nil {
+			s.observer.FeedPTY(batch)
+		}
+		batch = batch[:0]
+		if timer != nil {
+			if !timer.Stop() {
+				select {
+				case <-timer.C:
+				default:
+				}
+			}
+			timerC = nil
+		}
+	}
+
 	for {
 		select {
 		case <-s.stopCh:
+			flush()
 			return
-		default:
-			n, err := s.pty.Read(buf)
-			if err != nil {
-				if err != io.EOF {
-					log.Printf("[Session %s] PTY 读取结束: %v", s.ID, err)
+		case data := <-chunkCh:
+			batch = append(batch, data...)
+			if len(batch) >= maxBatchBytes {
+				flush()
+			} else if timerC == nil {
+				if timer == nil {
+					timer = time.NewTimer(batchDelay)
+				} else {
+					timer.Reset(batchDelay)
 				}
-				s.mu.Lock()
-				s.IsRunning = false
-				s.mu.Unlock()
-				exitMsg := "\r\n\x1b[33m[TimAgent] Terminal process exited\x1b[0m\r\n"
-				switch s.Lang {
-				case "ja":
-					exitMsg = "\r\n\x1b[33m[TimAgent] 端末プロセスが終了しました\x1b[0m\r\n"
-				case "ko":
-					exitMsg = "\r\n\x1b[33m[TimAgent] 터미널 프로세스가 종료되었습니다\x1b[0m\r\n"
-				case "de":
-					exitMsg = "\r\n\x1b[33m[TimAgent] Terminal-Prozess beendet\x1b[0m\r\n"
-				}
-				s.broadcast(websocket.TextMessage, []byte(exitMsg))
-				return
+				timerC = timer.C
 			}
-
-			if n > 0 {
-				data := buf[:n]
-				// 写入环形缓冲区备用重连
-				_, _ = s.buffer.Write(data)
-				// 广播给所有已连接的前端页面
-				s.broadcast(websocket.BinaryMessage, data)
+		case <-timerC:
+			flush()
+		case err := <-errCh:
+			flush()
+			if err != io.EOF {
+				log.Printf("[Session %s] PTY 读取结束: %v", s.ID, err)
 			}
+			s.mu.Lock()
+			s.IsRunning = false
+			s.mu.Unlock()
+			exitMsg := "\r\n\x1b[33m[TimAgent] Terminal process exited\x1b[0m\r\n"
+			switch s.Lang {
+			case "ja":
+				exitMsg = "\r\n\x1b[33m[TimAgent] 端末プロセスが終了しました\x1b[0m\r\n"
+			case "ko":
+				exitMsg = "\r\n\x1b[33m[TimAgent] 터미널 프로세스가 종료되었습니다\x1b[0m\r\n"
+			case "de":
+				exitMsg = "\r\n\x1b[33m[TimAgent] Terminal-Prozess beendet\x1b[0m\r\n"
+			}
+			s.broadcast(websocket.TextMessage, []byte(exitMsg))
+			return
 		}
 	}
 }
@@ -192,6 +259,15 @@ func (s *Session) broadcast(msgType int, data []byte) {
 	}
 }
 
+// BroadcastJSON 向所有已连接客户端广播结构化 JSON 消息
+func (s *Session) BroadcastJSON(v any) {
+	data, err := json.Marshal(v)
+	if err != nil {
+		return
+	}
+	s.broadcast(websocket.TextMessage, data)
+}
+
 // Touch 更新会话最近活跃时间，并触发活跃回调
 func (s *Session) Touch() {
 	s.mu.Lock()
@@ -204,8 +280,8 @@ func (s *Session) Touch() {
 	}
 }
 
-// Attach 手机端或PC端连接该会话（支持断线重新连接并恢复现场）
-func (s *Session) Attach(conn *websocket.Conn) {
+// Attach 手机端或PC端连接该会话（支持基于游标 since 的低流量断点增量续传）
+func (s *Session) Attach(conn *websocket.Conn, since uint64) {
 	defer func() {
 		if r := recover(); r != nil {
 			log.Printf("[Session %s] Attach 捕获异常: %v", s.ID, r)
@@ -214,11 +290,19 @@ func (s *Session) Attach(conn *websocket.Conn) {
 
 	client := &wsClient{conn: conn}
 
+	// 持有 writeMu 期间完成客户端注册与快照读取，确保与 readLoop 广播绝对线性不乱序
+	client.writeMu.Lock()
+
 	s.mu.Lock()
 	s.clients[conn] = client
 	s.LastActiveAt = time.Now()
 	cb := s.onActivity
 	sessID := s.ID
+
+	// 首次连接或缓存被覆盖时最多发送 128KB 尾部快照，避免手机端一次性解析 1MB 卡死
+	const maxInitialSnapshotBytes = 128 * 1024
+	snapshot, latestSeq, truncated := s.buffer.ReadSince(since, maxInitialSnapshotBytes)
+
 	infoPayload := map[string]any{
 		"type":         "session_info",
 		"id":           s.ID,
@@ -226,6 +310,8 @@ func (s *Session) Attach(conn *websocket.Conn) {
 		"work_dir":     s.WorkDir,
 		"active_agent": s.ActiveAgent,
 		"auto_approve": s.AutoApprove,
+		"pty_seq":      latestSeq,
+		"truncated":    truncated,
 	}
 	s.mu.Unlock()
 
@@ -233,18 +319,32 @@ func (s *Session) Attach(conn *websocket.Conn) {
 		cb(sessID)
 	}
 
-	log.Printf("[Session %s (%s)] 客户端已连接 (当前连接数: %d)", s.ID, s.Name, s.ClientsCount())
+	log.Printf("[Session %s (%s)] 客户端已连接 (since=%d, 下发=%dB, seq=%d, 当前连接数=%d)", s.ID, s.Name, since, len(snapshot), latestSeq, s.ClientsCount())
 
-	// 0. 发送当前会话元信息 (前端据此同步顶部项目名与 Agent 状态)
+	// 0. 发送当前会话元信息 (含 pty_seq 与 truncated 标记)
 	if infoBytes, err := json.Marshal(infoPayload); err == nil {
-		_ = client.WriteMessage(websocket.TextMessage, infoBytes)
+		_ = client.conn.WriteMessage(websocket.TextMessage, infoBytes)
 	}
 
-	// 1. 发送最近的历史输出回放，秒级恢复屏幕现场
-	snapshot := s.buffer.Snapshot()
+	// 1. 发送增量字节或尾部历史快照
 	if len(snapshot) > 0 {
-		_ = client.WriteMessage(websocket.BinaryMessage, snapshot)
+		_ = client.conn.WriteMessage(websocket.BinaryMessage, snapshot)
 	}
+
+	// 1.5 下发轻量结构化旁路事件快照与实时状态（通常仅几 KB，供 Chat 模式与状态胶囊秒开渲染）
+	if s.observer != nil {
+		evs, st := s.observer.Snapshot(300)
+		if snapBytes, err := json.Marshal(map[string]any{
+			"type":     "agent_snapshot",
+			"events":   evs,
+			"state":    st,
+			"has_more": s.observer.HasMoreHistory(),
+		}); err == nil {
+			_ = client.conn.WriteMessage(websocket.TextMessage, snapBytes)
+		}
+	}
+
+	client.writeMu.Unlock()
 
 	// 2. 如果终端已退出，提醒
 	if !s.IsRunning {
@@ -282,6 +382,9 @@ func (s *Session) Attach(conn *websocket.Conn) {
 				switch msg.Type {
 				case "input":
 					s.Touch()
+					if s.observer != nil {
+						s.observer.RecordUserInput(msg.Data)
+					}
 					_, _ = s.pty.Write([]byte(msg.Data))
 				case "resize":
 					if msg.Cols >= 10 && msg.Rows >= 3 {
@@ -295,14 +398,29 @@ func (s *Session) Attach(conn *websocket.Conn) {
 					}
 				case "ping":
 					_ = client.WriteJSON(WsMessage{Type: "pong"})
+				case "load_more_history":
+					if s.observer != nil {
+						evs, hasMore := s.observer.LoadEarlierHistory()
+						_ = client.WriteJSON(map[string]any{
+							"type":     "agent_history_prepend",
+							"events":   evs,
+							"has_more": hasMore,
+						})
+					}
 				}
 			} else {
 				// 普通纯文本输入
 				s.Touch()
+				if s.observer != nil {
+					s.observer.RecordUserInput(string(p))
+				}
 				_, _ = s.pty.Write(p)
 			}
 		} else if messageType == websocket.BinaryMessage {
 			s.Touch()
+			if s.observer != nil {
+				s.observer.RecordUserInput(string(p))
+			}
 			_, _ = s.pty.Write(p)
 		}
 	}

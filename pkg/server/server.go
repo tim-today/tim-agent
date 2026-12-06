@@ -13,6 +13,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -62,8 +63,9 @@ func NewServer(cfg *config.Config) (*Server, error) {
 		cfg:  cfg,
 		tmpl: tmpl,
 		upgrader: websocket.Upgrader{
-			ReadBufferSize:  4096,
-			WriteBufferSize: 4096,
+			ReadBufferSize:    4096,
+			WriteBufferSize:   16384,
+			EnableCompression: true,
 			CheckOrigin: func(r *http.Request) bool {
 				return true // 允许跨源与局域网任意访问
 			},
@@ -951,6 +953,7 @@ func (s *Server) handleWSTerminal(w http.ResponseWriter, r *http.Request) {
 	}
 
 	reqSessID := r.URL.Query().Get("session")
+	sinceSeq, _ := strconv.ParseUint(r.URL.Query().Get("since"), 10, 64)
 	targetProj := s.resolveTargetProject(reqSessID)
 	// 记录当前连接的项目为最近操作的会话
 	s.cfg.SetActiveProject(targetProj.ID)
@@ -965,8 +968,8 @@ func (s *Server) handleWSTerminal(w http.ResponseWriter, r *http.Request) {
 	}
 	sess.AutoApprove = targetProj.AutoApprove
 
-	// 挂载连接到会话
-	sess.Attach(conn)
+	// 挂载连接到会话 (携带增量游标 sinceSeq)
+	sess.Attach(conn, sinceSeq)
 }
 
 // handleAPIAppInstall 一键在当前主机生成/安装桌面 GUI 应用程序 (macOS .app / Windows .lnk / Linux .desktop)

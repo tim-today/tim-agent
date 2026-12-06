@@ -110,6 +110,20 @@
       attach_err_format: '⚠️ Unsupported file: "{name}". Only images and office docs (PDF, Word, Excel, PPT, TXT) are allowed. Code, zip archives, and videos are not supported.',
       attach_err_upload_failed: "⚠️ Failed to upload file: ",
       attach_prompt_prefix: "Please read file: ",
+      btn_view_mode_title: "Switch Chat / Terminal Mode",
+      mode_chat: "Chat",
+      mode_term: "Term",
+      approval_title: "⚠️ Action Confirmation Required",
+      btn_approve_allow: "✅ Allow (y)",
+      btn_approve_deny: "❌ Reject (n)",
+      btn_approve_stop: "⎋ ESC",
+      chat_empty_hint: "No structured events yet. Start a prompt below or switch to Terminal view anytime.",
+      chat_input_placeholder: "Send prompt to Agent (Enter to send)...",
+      chat_btn_send: "➤",
+      chat_load_more: "⬆ Load earlier messages",
+      state_thinking: "Thinking...",
+      state_tool_running: "Running tool...",
+      state_waiting_approval: "Waiting for confirmation",
       vibes: {
         fix: { text: '⚡ Fix', prompt: 'Fix the error above and verify', title: 'Fix error' },
         continue: { text: '▶️ Continue', prompt: 'Continue', title: 'Continue execution' },
@@ -205,6 +219,20 @@
       attach_err_format: '⚠️ サポートされていないファイル形式です: "{name}"。画像およびオフィス文書(PDF/Word/Excel/PPT/TXT)のみ対応しています。コード、ZIP、動画などはアップロードできません。',
       attach_err_upload_failed: "⚠️ アップロードに失敗しました: ",
       attach_prompt_prefix: "次のファイルを読み込んでください: ",
+      btn_view_mode_title: "チャット / 端末モード切替",
+      mode_chat: "Chat",
+      mode_term: "Term",
+      approval_title: "⚠️ 実行確認が必要です",
+      btn_approve_allow: "✅ 許可 (y)",
+      btn_approve_deny: "❌ 拒否 (n)",
+      btn_approve_stop: "⎋ 中断",
+      chat_empty_hint: "イベントがまだありません。下からプロンプトを送信するか、いつでも端末表示に切り替えられます。",
+      chat_input_placeholder: "Agentにプロンプトを送信 (Enterで送信)...",
+      chat_btn_send: "➤",
+      chat_load_more: "⬆ 過去のメッセージを読み込む",
+      state_thinking: "思考中...",
+      state_tool_running: "ツール実行中...",
+      state_waiting_approval: "確認待ち",
       vibes: {
         fix: { text: '⚡ 修正', prompt: 'エラーを修正してテストしてください', title: 'エラー修正' },
         continue: { text: '▶️ 続行', prompt: '続行してください', title: '続行' },
@@ -300,6 +328,20 @@
       attach_err_format: '⚠️ 지원되지 않는 파일 형식입니다: "{name}". 이미지 및 오피스 문서(PDF/Word/Excel/PPT/TXT)만 지원되며, 코드, 압축파일, 동영상 등은 지원되지 않습니다.',
       attach_err_upload_failed: "⚠️ 파일 업로드 실패: ",
       attach_prompt_prefix: "다음 파일을 읽어주세요: ",
+      btn_view_mode_title: "채팅 / 터미널 모드 전환",
+      mode_chat: "Chat",
+      mode_term: "Term",
+      approval_title: "⚠️ 작업 확인이 필요합니다",
+      btn_approve_allow: "✅ 허용 (y)",
+      btn_approve_deny: "❌ 거부 (n)",
+      btn_approve_stop: "⎋ 중단",
+      chat_empty_hint: "아직 구조화된 이벤트가 없습니다. 아래에서 프롬프트를 보내거나 언제든 터미널 보기로 전환할 수 있습니다.",
+      chat_input_placeholder: "Agent에게 프롬프트 전송 (Enter로 전송)...",
+      chat_btn_send: "➤",
+      chat_load_more: "⬆ 이전 메시지 불러오기",
+      state_thinking: "생각 중...",
+      state_tool_running: "도구 실행 중...",
+      state_waiting_approval: "확인 대기 중",
       vibes: {
         fix: { text: '⚡ 수정', prompt: '오류를 수정하고 자체 테스트를 수행하세요', title: '오류 수정' },
         continue: { text: '▶️ 계속', prompt: '계속 실행하세요', title: '계속' },
@@ -395,6 +437,20 @@
       attach_err_format: '⚠️ Nicht unterstütztes Format: "{name}". Nur Bilder und Office-Dokumente (PDF, Word, Excel, PPT, TXT) sind erlaubt. Quellcode, Archive und Videos werden nicht unterstützt.',
       attach_err_upload_failed: "⚠️ Fehler beim Hochladen: ",
       attach_prompt_prefix: "Please read file: ",
+      btn_view_mode_title: "Chat- / Terminal-Modus wechseln",
+      mode_chat: "Chat",
+      mode_term: "Term",
+      approval_title: "⚠️ Bestätigung erforderlich",
+      btn_approve_allow: "✅ Erlauben (y)",
+      btn_approve_deny: "❌ Ablehnen (n)",
+      btn_approve_stop: "⎋ Stopp",
+      chat_empty_hint: "Noch keine Ereignisse. Unten Prompt senden oder jederzeit zur Terminal-Ansicht wechseln.",
+      chat_input_placeholder: "Prompt an Agent senden (Enter zum Senden)...",
+      chat_btn_send: "➤",
+      chat_load_more: "⬆ Ältere Nachrichten laden",
+      state_thinking: "Denkt nach...",
+      state_tool_running: "Tool wird ausgeführt...",
+      state_waiting_approval: "Warte auf Bestätigung",
       vibes: {
         fix: { text: '⚡ Reparieren', prompt: 'Fehler oben beheben und überprüfen', title: 'Fehler beheben' },
         continue: { text: '▶️ Weiter', prompt: 'Weiter ausführen', title: 'Weiter' },
@@ -666,7 +722,8 @@
     }
   }
 
-  // 初始化 xterm
+  // 初始化 xterm (移动端控制 scrollback 防止海量历史重排卡死)
+  const isMobileViewport = window.innerWidth <= 768;
   const initialThemeObj = THEMES[currentThemeId] || THEMES['github-dark'];
   const term = new Terminal({
     cursorBlink: true,
@@ -674,7 +731,9 @@
     fontFamily: '"SF Mono", Monaco, Menlo, Consolas, "Courier New", monospace',
     theme: initialThemeObj.term,
     allowProposedApi: true,
-    scrollback: 5000
+    scrollback: isMobileViewport ? 1000 : 2500,
+    scrollSensitivity: 2,
+    fastScrollSensitivity: 5
   });
   applyTheme(currentThemeId);
 
@@ -825,8 +884,18 @@
       }
     }
 
-    // 执行滚动分发
-    function performScrollStep(dy, clientX, clientY) {
+    // 执行滚动分发（带 rAF 合帧与全屏 TUI 节流，防止高频重绘把 Codex/Claude TUI 卡死）
+    let pendingScrollDy = 0;
+    let pendingScrollX = 0;
+    let pendingScrollY = 0;
+    let scrollRafPending = false;
+    let lastTuiWheelAt = 0;
+    let accumulatedTuiDelta = 0;
+
+    function flushScrollStep() {
+      scrollRafPending = false;
+      const dy = pendingScrollDy;
+      pendingScrollDy = 0;
       if (!dy) return;
 
       const isAlternate = term.buffer && term.buffer.active && term.buffer.active.type === 'alternate';
@@ -834,11 +903,18 @@
       const noScrollback = term.buffer && term.buffer.active && term.buffer.active.baseY === 0;
 
       if (isAlternate || hasMouseTracking || noScrollback) {
-        // 全屏交互程序 / TUI (如 Codex CLI、vim、less、htop) 或当前无历史缓冲区时：派发标准原生 WheelEvent
-        // 放大 1.35 倍移动距离，让手机大拇指翻阅更加灵敏轻松
-        dispatchWheelToTerm(dy * 1.35, clientX, clientY);
+        // 全屏 TUI 模式下：合并小位移，至少累计 14px 且每 32ms 最多发一次，避免高频全屏重绘卡死
+        accumulatedTuiDelta += dy * 1.35;
+        const now = performance.now();
+        if (Math.abs(accumulatedTuiDelta) >= 14 && (now - lastTuiWheelAt) >= 32) {
+          // 单次限制最大步长，避免一次跳太远同时保持顺滑
+          const step = Math.max(-180, Math.min(180, accumulatedTuiDelta));
+          accumulatedTuiDelta = 0;
+          lastTuiWheelAt = now;
+          dispatchWheelToTerm(step, pendingScrollX, pendingScrollY);
+        }
       } else {
-        // 普通终端命令行模式 (bash/zsh 等有历史回溯缓冲区的会话)：直接驱动缓冲区滚动
+        // 普通终端命令行模式：直接驱动缓冲区滚动
         const cellH = getCellHeight();
         accumulatedNormalDelta += dy;
         if (Math.abs(accumulatedNormalDelta) >= cellH) {
@@ -850,8 +926,22 @@
       }
     }
 
+    function performScrollStep(dy, clientX, clientY) {
+      if (!dy) return;
+      pendingScrollDy += dy;
+      pendingScrollX = clientX;
+      pendingScrollY = clientY;
+      if (!scrollRafPending) {
+        scrollRafPending = true;
+        requestAnimationFrame(flushScrollStep);
+      }
+    }
+
     // 捕获阶段拦截 touchstart
     container.addEventListener('touchstart', function (e) {
+      if (viewMode === 'chat' || (e.target && e.target.closest && e.target.closest('#chatView'))) {
+        return;
+      }
       if (e.touches.length === 1) {
         stopInertia();
         const t = e.touches[0];
@@ -878,6 +968,9 @@
 
     // 捕获阶段拦截 touchmove
     container.addEventListener('touchmove', function (e) {
+      if (viewMode === 'chat' || (e.target && e.target.closest && e.target.closest('#chatView'))) {
+        return;
+      }
       if (e.touches.length === 1) {
         const t = e.touches[0];
         const curY = t.clientY;
@@ -930,7 +1023,10 @@
     }, { capture: true, passive: false });
 
     // 捕获阶段拦截 touchend
-    container.addEventListener('touchend', function () {
+    container.addEventListener('touchend', function (e) {
+      if (viewMode === 'chat' || (e.target && e.target.closest && e.target.closest('#chatView'))) {
+        return;
+      }
       if (hasMoved) {
         justScrolled = true;
         setTimeout(function () {
@@ -1118,13 +1214,617 @@
     }
   }
 
+  // ==================== 增量续传、分帧写入与双模式 (Chat / Terminal) 控制 ====================
+  let lastPtySeq = 0;
+  let pendingWriteQueue = [];
+  let writeRafScheduled = false;
+  let replaySuppressUntil = 0; // 重放历史快照期间，屏蔽 xterm 自动发出的终端查询应答 (DA/DSR/OSC10/11)
+
+  function isTerminalAutoQueryReply(data) {
+    if (!data || data.charCodeAt(0) !== 0x1b) return false;
+    // DA1 / DA2: \x1b[?1;2c  \x1b[>0;...c
+    if (/^\x1b\[[?>=]?[0-9;]*c$/.test(data)) return true;
+    // DSR 光标位置应答: \x1b[1;1R
+    if (/^\x1b\[[0-9]+;[0-9]+R$/.test(data)) return true;
+    // OSC 10/11 前景/背景色应答: \x1b]10;rgb:...
+    if (/^\x1b\](10|11);rgb:/.test(data)) return true;
+    // DECRPM / Kitty 键盘查询应答: \x1b[?...$y 或 \x1b[?...u
+    if (/^\x1b\[\?[0-9;]*(\$y|u)$/.test(data)) return true;
+    return false;
+  }
+
+  function enqueueTermWrite(chunkText) {
+    if (!chunkText) return;
+    const CHUNK_SIZE = 12 * 1024; // 每次 rAF 最多写入 12KB，防止手机浏览器主线程卡死
+    if (chunkText.length <= CHUNK_SIZE && pendingWriteQueue.length === 0) {
+      term.write(chunkText);
+      return;
+    }
+    for (let i = 0; i < chunkText.length; i += CHUNK_SIZE) {
+      pendingWriteQueue.push(chunkText.slice(i, i + CHUNK_SIZE));
+    }
+    if (!writeRafScheduled) {
+      writeRafScheduled = true;
+      requestAnimationFrame(flushTermWriteQueue);
+    }
+  }
+
+  function flushTermWriteQueue() {
+    if (pendingWriteQueue.length === 0) {
+      writeRafScheduled = false;
+      return;
+    }
+    const nextChunk = pendingWriteQueue.shift();
+    term.write(nextChunk);
+    if (pendingWriteQueue.length > 0) {
+      requestAnimationFrame(flushTermWriteQueue);
+    } else {
+      writeRafScheduled = false;
+    }
+  }
+
+  const btnToggleViewMode = document.getElementById('btnToggleViewMode');
+  const viewModeIcon = document.getElementById('viewModeIcon');
+  const viewModeText = document.getElementById('viewModeText');
+  const chatView = document.getElementById('chatView');
+  const chatMessagesEl = document.getElementById('chatMessages');
+  const btnChatLoadMore = document.getElementById('btnChatLoadMore');
+  const chatEmptyHint = document.getElementById('chatEmptyHint');
+  const chatComposerInput = document.getElementById('chatComposerInput');
+  const btnChatSend = document.getElementById('btnChatSend');
+  const agentStateBanner = document.getElementById('agentStateBanner');
+  const agentStateText = document.getElementById('agentStateText');
+  const approvalBanner = document.getElementById('approvalBanner');
+  const approvalBannerText = document.getElementById('approvalBannerText');
+  const btnApprovalAllow = document.getElementById('btnApprovalAllow');
+  const btnApprovalDeny = document.getElementById('btnApprovalDeny');
+  const btnApprovalStop = document.getElementById('btnApprovalStop');
+  const btnDismissApproval = document.getElementById('btnDismissApproval');
+
+  let hasUserChosenViewMode = Boolean(localStorage.getItem('tim_view_mode'));
+  let viewMode = localStorage.getItem('tim_view_mode') || 'chat'; // 默认优先 Chat 呈现历史上下文
+  let chatEvents = [];
+  let approvalDismissedAt = 0;
+
+  function applyViewMode(mode, persist) {
+    viewMode = mode === 'chat' ? 'chat' : 'terminal';
+    if (persist) {
+      hasUserChosenViewMode = true;
+      localStorage.setItem('tim_view_mode', viewMode);
+    }
+    const dict = TERM_I18N[currentUiLang] || TERM_I18N.en;
+    if (viewMode === 'chat') {
+      if (chatView) chatView.style.display = 'flex';
+      if (btnToggleViewMode) btnToggleViewMode.classList.add('active');
+      if (viewModeIcon) viewModeIcon.textContent = '⌨️';
+      if (viewModeText) viewModeText.textContent = dict.mode_term || 'Term';
+      if (btnScrollBottom) btnScrollBottom.style.display = 'none';
+      scrollChatToBottom(true);
+    } else {
+      if (chatView) chatView.style.display = 'none';
+      if (btnToggleViewMode) btnToggleViewMode.classList.remove('active');
+      if (viewModeIcon) viewModeIcon.textContent = '💬';
+      if (viewModeText) viewModeText.textContent = dict.mode_chat || 'Chat';
+      scheduleResize(false, 40);
+      term.focus();
+    }
+  }
+
+  if (btnToggleViewMode) {
+    btnToggleViewMode.addEventListener('click', function () {
+      applyViewMode(viewMode === 'chat' ? 'terminal' : 'chat', true);
+    });
+  }
+
+  function updateAgentStateUI(st) {
+    if (!st) return;
+    const dict = TERM_I18N[currentUiLang] || TERM_I18N.en;
+    const prevBusy = currentAgentBusy;
+    currentAgentBusy = (st.status === 'thinking' || st.status === 'tool_running');
+    if (typeof syncChatSendButton === 'function') syncChatSendButton();
+    if (prevBusy !== currentAgentBusy && viewMode === 'chat' && chatEvents.length > 0) {
+      renderChatMessages(true);
+    }
+
+    // 1. 状态胶囊条
+    if (agentStateBanner && agentStateText) {
+      if (st.status === 'thinking' || st.status === 'tool_running') {
+        agentStateBanner.style.display = 'inline-flex';
+        agentStateBanner.classList.toggle('tool-running', st.status === 'tool_running');
+        const fallback = st.status === 'tool_running'
+          ? (dict.state_tool_running || 'Running tool...')
+          : (dict.state_thinking || 'Thinking...');
+        agentStateText.textContent = st.detail || fallback;
+      } else if (st.status === 'waiting_approval') {
+        agentStateBanner.style.display = 'inline-flex';
+        agentStateBanner.classList.add('tool-running');
+        agentStateText.textContent = dict.state_waiting_approval || 'Waiting for confirmation';
+      } else {
+        agentStateBanner.style.display = 'none';
+      }
+    }
+
+    // 2. 一键权限审批浮层卡片
+    if (approvalBanner && approvalBannerText) {
+      if (st.status === 'waiting_approval') {
+        if (st.updated_at && st.updated_at > approvalDismissedAt) {
+          approvalBannerText.textContent = st.approval_text || st.detail || '';
+          approvalBanner.style.display = 'block';
+        }
+      } else {
+        approvalBanner.style.display = 'none';
+      }
+    }
+  }
+
+  if (btnApprovalAllow) {
+    btnApprovalAllow.addEventListener('click', function () {
+      sendInput('y\r');
+      if (approvalBanner) approvalBanner.style.display = 'none';
+      approvalDismissedAt = Date.now();
+    });
+  }
+  if (btnApprovalDeny) {
+    btnApprovalDeny.addEventListener('click', function () {
+      sendInput('n\r');
+      if (approvalBanner) approvalBanner.style.display = 'none';
+      approvalDismissedAt = Date.now();
+    });
+  }
+  if (btnApprovalStop) {
+    btnApprovalStop.addEventListener('click', function () {
+      sendInput('\x1b');
+      if (approvalBanner) approvalBanner.style.display = 'none';
+      approvalDismissedAt = Date.now();
+    });
+  }
+  if (btnDismissApproval) {
+    btnDismissApproval.addEventListener('click', function () {
+      if (approvalBanner) approvalBanner.style.display = 'none';
+      approvalDismissedAt = Date.now();
+    });
+  }
+
+  function scrollChatToBottom(force) {
+    if (!chatMessagesEl) return;
+    const nearBottom = chatMessagesEl.scrollHeight - chatMessagesEl.scrollTop - chatMessagesEl.clientHeight < 120;
+    if (force || nearBottom) {
+      requestAnimationFrame(() => {
+        chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
+      });
+    }
+  }
+
+  function renderChatMarkdown(text) {
+    // 清理常见的 CLI XML 包裹标签 (<proposed_plan> 等)
+    let raw = String(text || '').replace(/<\/?(proposed_plan|details|summary)>/gi, '\n');
+    const escaped = escapeHtmlTerm(raw);
+    const codeBlocks = [];
+
+    // 1. 提取完整 ```lang\n...\n``` 代码块（支持无语言标签）
+    let out = escaped.replace(/```([a-zA-Z0-9_+-]*)\r?\n([\s\S]*?)```/g, function (_, lang, code) {
+      const idx = codeBlocks.length;
+      const langLabel = lang ? escapeHtmlTerm(lang) : 'code';
+      codeBlocks.push(
+        `<div class="chat-code-wrap"><div class="chat-code-header"><span class="chat-code-lang">${langLabel}</span><button type="button" class="chat-copy-btn" onclick="window.__timCopyCode(this)">Copy</button></div><pre class="chat-code-block"><code>${code}</code></pre></div>`
+      );
+      return `__CODE_BLOCK_${idx}__`;
+    });
+
+    // 2. 提取 Markdown 表格块
+    const tables = [];
+    out = out.replace(/((?:^\|.+\|\r?\n)+)/gm, function (tableBlock) {
+      const rows = tableBlock.trim().split(/\r?\n/).filter(r => r.trim().startsWith('|'));
+      if (rows.length < 2) return tableBlock;
+      const sepLine = rows[1].replace(/\|/g, '').trim();
+      if (!/^[:\-\s]+$/.test(sepLine)) return tableBlock;
+
+      const parseCells = (row) => row.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(c => c.trim());
+      const headers = parseCells(rows[0]);
+      const bodyRows = rows.slice(2).map(parseCells);
+
+      let html = '<div class="chat-table-wrap"><table class="chat-md-table"><thead><tr>';
+      headers.forEach(h => { html += `<th>${h}</th>`; });
+      html += '</tr></thead><tbody>';
+      bodyRows.forEach(cols => {
+        html += '<tr>';
+        headers.forEach((_, idx) => { html += `<td>${cols[idx] || ''}</td>`; });
+        html += '</tr>';
+      });
+      html += '</tbody></table></div>';
+      const idx = tables.length;
+      tables.push(html);
+      return `__TABLE_BLOCK_${idx}__\n`;
+    });
+
+    // 3. 分隔线 ---
+    out = out.replace(/^\s*---+\s*$/gm, '<hr class="chat-md-hr">');
+    // 4. 标题 # ## ### ####
+    out = out.replace(/^(#{1,4})\s+(.+)$/gm, '<div class="chat-md-heading">$2</div>');
+    // 5. 引用 >
+    out = out.replace(/^&gt;\s?(.+)$/gm, '<div class="chat-md-quote">$1</div>');
+    // 6. 列表项 - / * / 1.
+    out = out.replace(/^[\t ]*[-*]\s+(.+)$/gm, '<div class="chat-md-li"><span class="chat-md-bullet">•</span><span>$1</span></div>');
+    out = out.replace(/^[\t ]*(\d+)\.\s+(.+)$/gm, '<div class="chat-md-li"><span class="chat-md-num">$1.</span><span>$2</span></div>');
+    // 7. 行内代码、加粗、斜体与 Markdown 链接
+    out = out.replace(/`([^`\n]+)`/g, '<code class="chat-inline-code">$1</code>');
+    out = out.replace(/\*\*([^\*\n]+)\*\*/g, '<strong>$1</strong>');
+    out = out.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a class="chat-md-link" href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+    // 8. 段落换行整理
+    out = out.replace(/\n{2,}/g, '<div class="chat-md-gap"></div>').replace(/\n/g, '<br>');
+
+    tables.forEach((html, idx) => {
+      out = out.replace(`__TABLE_BLOCK_${idx}__`, html);
+    });
+    codeBlocks.forEach((html, idx) => {
+      out = out.replace(`__CODE_BLOCK_${idx}__`, html);
+    });
+    return out;
+  }
+
+  window.__timCopyCode = function (btn) {
+    if (!btn) return;
+    const wrap = btn.closest('.chat-code-wrap');
+    const codeEl = wrap ? wrap.querySelector('code') : null;
+    if (!codeEl) return;
+    const text = codeEl.textContent || '';
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => {
+        btn.textContent = 'Copied!';
+        setTimeout(() => { btn.textContent = 'Copy'; }, 1500);
+      }).catch(() => {});
+    }
+  };
+
+  // 将扁平事件流按 ChatGPT 轮次 (Turn) 分组，同轮多个工具调用+结果按 call_id 配对收纳进单个折叠胶囊
+  function groupEventsIntoTurns(events) {
+    const turns = [];
+    let currentAssistant = null;
+
+    const ensureAssistantTurn = (seedId) => {
+      if (!currentAssistant) {
+        currentAssistant = {
+          id: 'turn_' + seedId,
+          role: 'assistant',
+          steps: [],
+          messages: []
+        };
+        turns.push(currentAssistant);
+      }
+      return currentAssistant;
+    };
+
+    events.forEach((ev) => {
+      if (ev.role === 'user' || ev.kind === 'user') {
+        currentAssistant = null;
+        turns.push({
+          id: 'u_' + ev.id,
+          role: 'user',
+          content: ev.content || ''
+        });
+        return;
+      }
+
+      const turn = ensureAssistantTurn(ev.id);
+      if (ev.kind === 'tool_call') {
+        turn.steps.push({
+          id: ev.id,
+          callId: ev.call_id || '',
+          title: ev.title || 'Tool',
+          input: ev.content || '',
+          output: '',
+          status: ev.status || 'done'
+        });
+      } else if (ev.kind === 'tool_result') {
+        let matched = null;
+        if (ev.call_id) {
+          for (let i = turn.steps.length - 1; i >= 0; i--) {
+            if (turn.steps[i].callId === ev.call_id) {
+              matched = turn.steps[i];
+              break;
+            }
+          }
+        }
+        if (matched) {
+          matched.output = ev.content || '';
+          matched.status = 'done';
+        } else {
+          turn.steps.push({
+            id: ev.id,
+            callId: ev.call_id || '',
+            title: ev.title || 'Output',
+            input: '',
+            output: ev.content || '',
+            status: 'done'
+          });
+        }
+      } else if (ev.content && ev.content.trim() !== '') {
+        turn.messages.push(ev);
+      }
+    });
+
+    return turns;
+  }
+
+  const expandedTurnIds = new Set();
+
+  let hasMoreHistory = false;
+  let isLoadingMoreHistory = false;
+
+  function updateLoadMoreBtn() {
+    if (!btnChatLoadMore) return;
+    const dict = TERM_I18N[currentUiLang] || TERM_I18N.en;
+    btnChatLoadMore.style.display = (hasMoreHistory && chatEvents.length > 0) ? 'inline-block' : 'none';
+    btnChatLoadMore.disabled = isLoadingMoreHistory;
+    btnChatLoadMore.textContent = isLoadingMoreHistory
+      ? '⏳ ...'
+      : (dict.chat_load_more || '⬆ Load earlier messages');
+  }
+
+  if (btnChatLoadMore) {
+    btnChatLoadMore.addEventListener('click', function () {
+      if (isLoadingMoreHistory || !ws || ws.readyState !== WebSocket.OPEN) return;
+      isLoadingMoreHistory = true;
+      updateLoadMoreBtn();
+      ws.send(JSON.stringify({ type: 'load_more_history' }));
+    });
+  }
+
+  function renderChatMessages(preserveTopScroll) {
+    if (!chatMessagesEl) return;
+    if (chatEvents.length === 0) {
+      if (chatEmptyHint) chatEmptyHint.style.display = 'block';
+      updateLoadMoreBtn();
+      Array.from(chatMessagesEl.children).forEach(ch => {
+        if (ch !== chatEmptyHint && ch !== btnChatLoadMore) ch.remove();
+      });
+      return;
+    }
+
+    if (chatEmptyHint) chatEmptyHint.style.display = 'none';
+    updateLoadMoreBtn();
+    const prevScrollHeight = chatMessagesEl.scrollHeight;
+    const prevScrollTop = chatMessagesEl.scrollTop;
+    const nearBottom = !preserveTopScroll && (chatMessagesEl.scrollHeight - chatMessagesEl.scrollTop - chatMessagesEl.clientHeight < 120);
+
+    const turns = groupEventsIntoTurns(chatEvents);
+    const agentDisplay = currentActiveAgent ? currentActiveAgent.toUpperCase() : 'AGENT';
+
+    const frag = document.createDocumentFragment();
+    turns.forEach((turn, turnIdx) => {
+      if (turn.role === 'user') {
+        const uRow = document.createElement('div');
+        uRow.className = 'chat-turn-user';
+        const bubble = document.createElement('div');
+        bubble.className = 'chat-bubble chat-bubble-user';
+        bubble.textContent = turn.content;
+        uRow.appendChild(bubble);
+        frag.appendChild(uRow);
+        return;
+      }
+
+      const aTurn = document.createElement('div');
+      aTurn.className = 'chat-turn-assistant';
+
+      const hdr = document.createElement('div');
+      hdr.className = 'chat-assistant-header';
+      hdr.innerHTML = `<span class="chat-avatar">✦</span><span class="chat-agent-label">${escapeHtmlTerm(agentDisplay)}</span>`;
+      aTurn.appendChild(hdr);
+
+      if (turn.steps.length > 0) {
+        const stepsBox = document.createElement('div');
+        stepsBox.className = 'chat-steps-box';
+        if (expandedTurnIds.has(turn.id)) {
+          stepsBox.classList.add('expanded');
+        }
+        const isLatestActiveTurn = (turnIdx === turns.length - 1) && currentAgentBusy && turn.messages.length === 0;
+        const runningStep = isLatestActiveTurn ? turn.steps.find(s => s.status === 'running' && !s.output) : null;
+        const summaryText = runningStep
+          ? `⏳ Running ${runningStep.title}... (${turn.steps.length} steps)`
+          : `⚡ Worked through ${turn.steps.length} step${turn.steps.length > 1 ? 's' : ''}`;
+
+        const toggleBtn = document.createElement('button');
+        toggleBtn.type = 'button';
+        toggleBtn.className = 'chat-steps-toggle';
+        toggleBtn.innerHTML = `<span>${escapeHtmlTerm(summaryText)}</span><span class="chat-steps-chevron">▾</span>`;
+        toggleBtn.addEventListener('click', () => {
+          const isOpen = stepsBox.classList.toggle('expanded');
+          if (isOpen) expandedTurnIds.add(turn.id);
+          else expandedTurnIds.delete(turn.id);
+        });
+        stepsBox.appendChild(toggleBtn);
+
+        const stepsList = document.createElement('div');
+        stepsList.className = 'chat-steps-list';
+        turn.steps.forEach((step, stepIdx) => {
+          const item = document.createElement('div');
+          item.className = 'chat-step-item';
+          const isStepRunning = isLatestActiveTurn && !step.output && stepIdx === turn.steps.length - 1;
+          const statusDot = isStepRunning ? '⋯' : '✓';
+          let html = `<div class="chat-step-title"><span>${statusDot}</span><strong>${escapeHtmlTerm(step.title)}</strong></div>`;
+          if (step.input) {
+            html += `<div class="chat-step-cmd">$ ${escapeHtmlTerm(step.input)}</div>`;
+          }
+          if (step.output) {
+            html += `<pre class="chat-step-out">${escapeHtmlTerm(step.output)}</pre>`;
+          }
+          item.innerHTML = html;
+          stepsList.appendChild(item);
+        });
+        stepsBox.appendChild(stepsList);
+        aTurn.appendChild(stepsBox);
+      }
+
+      if (turn.messages.length > 0) {
+        const msgBody = document.createElement('div');
+        msgBody.className = 'chat-assistant-body';
+        const combinedMd = turn.messages.map(m => m.content).join('\n\n');
+        msgBody.innerHTML = renderChatMarkdown(combinedMd);
+        aTurn.appendChild(msgBody);
+
+        // 回答底部操作栏 (Copy / Continue)
+        const actionsBar = document.createElement('div');
+        actionsBar.className = 'chat-turn-actions';
+
+        const copyBtn = document.createElement('button');
+        copyBtn.type = 'button';
+        copyBtn.className = 'chat-action-btn';
+        copyBtn.textContent = '📋 Copy';
+        copyBtn.addEventListener('click', () => {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(combinedMd).then(() => {
+              copyBtn.textContent = '✓ Copied';
+              setTimeout(() => { copyBtn.textContent = '📋 Copy'; }, 1500);
+            }).catch(() => {});
+          }
+        });
+        actionsBar.appendChild(copyBtn);
+
+        const contBtn = document.createElement('button');
+        contBtn.type = 'button';
+        contBtn.className = 'chat-action-btn';
+        contBtn.textContent = '▶️ Continue';
+        contBtn.addEventListener('click', () => {
+          sendPromptWithDelayedEnter('Continue');
+        });
+        actionsBar.appendChild(contBtn);
+
+        aTurn.appendChild(actionsBar);
+      }
+
+      frag.appendChild(aTurn);
+    });
+
+    Array.from(chatMessagesEl.children).forEach(ch => {
+      if (ch !== chatEmptyHint && ch !== btnChatLoadMore) ch.remove();
+    });
+    chatMessagesEl.appendChild(frag);
+    if (preserveTopScroll) {
+      const delta = chatMessagesEl.scrollHeight - prevScrollHeight;
+      chatMessagesEl.scrollTop = prevScrollTop + Math.max(0, delta);
+    } else if (nearBottom) {
+      scrollChatToBottom(true);
+    }
+  }
+
+  function mergeAgentEvents(evs) {
+    if (!Array.isArray(evs) || evs.length === 0) return;
+    evs.forEach(ev => {
+      // 若收到真实的用户消息，自动替换/移除前端对应的临时乐观气泡，防止重复
+      if (ev.role === 'user' || ev.kind === 'user') {
+        const optIdx = chatEvents.findIndex(x =>
+          String(x.id || '').startsWith('optimistic_') &&
+          (x.content || '').trim() === (ev.content || '').trim()
+        );
+        if (optIdx >= 0) {
+          chatEvents.splice(optIdx, 1);
+        }
+      }
+      const idx = chatEvents.findIndex(x => x.id === ev.id);
+      if (idx >= 0) {
+        chatEvents[idx] = ev;
+      } else {
+        chatEvents.push(ev);
+      }
+    });
+    if (chatEvents.length > 600) {
+      chatEvents = chatEvents.slice(chatEvents.length - 600);
+    }
+    renderChatMessages(false);
+  }
+
+  let currentAgentBusy = false;
+
+  function syncChatSendButton() {
+    if (!btnChatSend) return;
+    const hasText = chatComposerInput && chatComposerInput.value.trim().length > 0;
+    if (currentAgentBusy && !hasText) {
+      btnChatSend.classList.add('is-stop');
+      btnChatSend.textContent = '⏹';
+      btnChatSend.title = 'Stop (ESC)';
+    } else {
+      btnChatSend.classList.remove('is-stop');
+      btnChatSend.textContent = '➤';
+      btnChatSend.title = 'Send';
+    }
+  }
+
+  function sendPromptWithDelayedEnter(txt) {
+    if (!txt) return;
+    // 先写文本再延迟 90ms 单独发送回车，防止 Codex/Claude TUI 粘贴保护吞掉末尾 \r 导致只进输入框不提交
+    sendInput(txt);
+    setTimeout(function () {
+      sendInput('\r');
+    }, 90);
+  }
+
+  function sendChatComposerPrompt() {
+    if (!chatComposerInput) return;
+    const txt = chatComposerInput.value.trim();
+    if (!txt) {
+      if (currentAgentBusy) {
+        sendInput('\x1b');
+      }
+      return;
+    }
+
+    // 1. 乐观 UI 立即在 Chat 气泡流中呈现用户输入与思考状态，不让消息“凭空消失”
+    chatEvents.push({
+      id: 'optimistic_' + Date.now(),
+      kind: 'user',
+      role: 'user',
+      content: txt,
+      status: 'done',
+      ts: Date.now()
+    });
+    if (chatEvents.length > 600) {
+      chatEvents = chatEvents.slice(chatEvents.length - 600);
+    }
+    renderChatMessages(false);
+    scrollChatToBottom(true);
+
+    const dict = TERM_I18N[currentUiLang] || TERM_I18N.en;
+    updateAgentStateUI({
+      status: 'thinking',
+      detail: dict.state_thinking || 'Thinking...',
+      updated_at: Date.now()
+    });
+
+    // 2. 分离发送文本与回车，确保 TUI 稳定提交执行
+    sendPromptWithDelayedEnter(txt);
+
+    chatComposerInput.value = '';
+    chatComposerInput.style.height = 'auto';
+    syncChatSendButton();
+  }
+
+  if (btnChatSend) {
+    btnChatSend.addEventListener('click', sendChatComposerPrompt);
+  }
+  if (chatComposerInput) {
+    chatComposerInput.addEventListener('input', function () {
+      this.style.height = 'auto';
+      this.style.height = Math.min(this.scrollHeight, 100) + 'px';
+      syncChatSendButton();
+    });
+    chatComposerInput.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendChatComposerPrompt();
+      }
+    });
+  }
+
+  // 初始化双模式状态
+  applyViewMode(viewMode);
+
   function connect() {
     if (isConnecting || (ws && ws.readyState === WebSocket.OPEN)) return;
     isConnecting = true;
     updateStatus('connecting');
 
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const wsUrl = `${protocol}//${window.location.host}/ws/terminal?session=${encodeURIComponent(currentSessionId)}&token=${encodeURIComponent(token)}`;
+    const wsUrl = `${protocol}//${window.location.host}/ws/terminal?session=${encodeURIComponent(currentSessionId)}&token=${encodeURIComponent(token)}&since=${lastPtySeq}`;
 
     try {
       ws = new WebSocket(wsUrl);
@@ -1164,16 +1864,66 @@
               currentAutoApprove = msg.auto_approve;
               if (modalAutoApprove) modalAutoApprove.checked = currentAutoApprove;
             }
+            // 若断线太久快照被截断且本地已有旧内容，先重置避免画面错乱
+            if (msg.truncated && lastPtySeq > 0) {
+              pendingWriteQueue = [];
+              term.reset();
+            }
+            if (typeof msg.pty_seq === 'number') {
+              lastPtySeq = msg.pty_seq;
+            }
+            // 接下来将接收历史/增量快照，屏蔽 800ms 内重放触发的自动查询应答
+            replaySuppressUntil = Date.now() + 800;
             updateAgentUI();
             return;
           }
+          if (msg.type === 'agent_snapshot') {
+            chatEvents = Array.isArray(msg.events) ? msg.events : [];
+            hasMoreHistory = Boolean(msg.has_more);
+            isLoadingMoreHistory = false;
+            // 若用户未手动锁定视图：有结构化历史上下文时默认显示 Chat，纯 shell 无上下文时自动切回 Term
+            if (!hasUserChosenViewMode) {
+              if (chatEvents.length > 0 || currentActiveAgent === 'claude' || currentActiveAgent === 'codex') {
+                applyViewMode('chat', false);
+              } else {
+                applyViewMode('terminal', false);
+              }
+            }
+            renderChatMessages(false);
+            if (msg.state) updateAgentStateUI(msg.state);
+            return;
+          }
+          if (msg.type === 'agent_history_prepend') {
+            isLoadingMoreHistory = false;
+            hasMoreHistory = Boolean(msg.has_more);
+            if (Array.isArray(msg.events) && msg.events.length > 0) {
+              const seen = new Set(chatEvents.map(e => e.id));
+              const fresh = msg.events.filter(e => !e.id || !seen.has(e.id));
+              chatEvents = fresh.concat(chatEvents);
+              renderChatMessages(true);
+            } else {
+              updateLoadMoreBtn();
+            }
+            return;
+          }
+          if (msg.type === 'agent_events') {
+            if (msg.events) mergeAgentEvents(msg.events);
+            if (msg.state) updateAgentStateUI(msg.state);
+            return;
+          }
+          if (msg.type === 'agent_state') {
+            if (msg.state) updateAgentStateUI(msg.state);
+            return;
+          }
         } catch (e) {
-          term.write(event.data);
+          enqueueTermWrite(event.data);
         }
       } else {
-        // 使用 UTF-8 流解码，彻底杜绝数据切包造成的中文多字节乱码
+        // 累计增量字节游标，实现断线零流量续传
+        lastPtySeq += event.data.byteLength;
+        // 使用 UTF-8 流解码 + rAF 分帧写入，彻底杜绝大块输出卡死手机主线程
         const text = utf8Decoder.decode(event.data, { stream: true });
-        term.write(text);
+        enqueueTermWrite(text);
       }
     };
 
@@ -1275,6 +2025,14 @@
 
   // 监听来自 xterm 本身的键盘输入
   term.onData(function (data) {
+    // 1. 重放历史快照期间或分帧写入未完成时，禁止回传任何终端查询自动应答，防止 1;2c / rgb:... 污染命令行
+    if ((Date.now() < replaySuppressUntil || pendingWriteQueue.length > 0) && isTerminalAutoQueryReply(data)) {
+      return;
+    }
+    // 2. 多客户端场景下，OSC 10/11 颜色查询应答极易在退出全屏程序时污染 shell，统一忽略
+    if (/^\x1b\](10|11);rgb:/.test(data)) {
+      return;
+    }
     sendInput(data);
   });
 
@@ -1699,7 +2457,7 @@
       closeDeploySelectModal();
       const dict = TERM_I18N[currentUiLang] || TERM_I18N.en;
       const promptText = (dict.vibes && dict.vibes.deploy && dict.vibes.deploy.prompt) || 'Deploy the current project and check running status';
-      sendInput(promptText + '\r');
+      sendPromptWithDelayedEnter(promptText);
       term.focus();
     });
   }
@@ -1782,7 +2540,7 @@
           btn.onclick = function () {
             closeDeploySelectModal();
             if (env.prompt) {
-              sendInput(env.prompt + '\r');
+              sendPromptWithDelayedEnter(env.prompt);
             }
             term.focus();
           };
@@ -1806,7 +2564,11 @@
       e.preventDefault();
       const vibe = this.getAttribute('data-vibe');
       if (vibe) {
-        sendInput(vibe + '\r');
+        // /resume, /model, /compact 等交互式 TUI 选单命令，若当前在 Chat 模式则自动切回 Term 视图方便直观选择
+        if (viewMode === 'chat' && (vibe === '/resume' || vibe === '/model' || vibe === '/compact')) {
+          applyViewMode('terminal', false);
+        }
+        sendPromptWithDelayedEnter(vibe);
         term.focus();
       }
     });
@@ -1969,9 +2731,16 @@
         window.history.replaceState({}, '', newUrl.toString());
       } catch (e) {}
 
-      // 清空当前本地屏幕缓冲并重连到新项目的 WebSocket 会话（原项目后台会话保持运行）
+      // 清空当前本地屏幕缓冲与增量游标并重连到新项目的 WebSocket 会话（原项目后台会话保持运行）
       if (reconnectTimer) clearTimeout(reconnectTimer);
       stopHeartbeat();
+      lastPtySeq = 0;
+      pendingWriteQueue = [];
+      chatEvents = [];
+      hasMoreHistory = false;
+      isLoadingMoreHistory = false;
+      renderChatMessages(false);
+      updateAgentStateUI({ status: 'idle' });
       term.reset();
       term.clear();
       lastCols = 0;
@@ -2147,7 +2916,7 @@
   btnSendWithEnter.addEventListener('click', function () {
     const text = helperText.value;
     if (text) {
-      sendInput(text + '\r');
+      sendPromptWithDelayedEnter(text);
       helperText.value = '';
       closeInputModal();
       term.focus();
@@ -2759,9 +3528,22 @@
       const paths = attachedFiles.map(f => f.path).join(', ');
       const combined = `${prefix}${paths}\n\n${promptText}`;
 
-      // 发送到终端并回车执行
-      sendInput(combined + '\r');
-      term.focus();
+      // 发送到终端并延迟回车执行，防止 TUI 吞掉末尾回车
+      sendPromptWithDelayedEnter(combined);
+      if (viewMode === 'chat') {
+        chatEvents.push({
+          id: 'optimistic_' + Date.now(),
+          kind: 'user',
+          role: 'user',
+          content: combined,
+          status: 'done',
+          ts: Date.now()
+        });
+        renderChatMessages(false);
+        scrollChatToBottom(true);
+      } else {
+        term.focus();
+      }
 
       // 清理状态并关闭模态框
       attachedFiles = [];
