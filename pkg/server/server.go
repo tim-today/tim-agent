@@ -142,6 +142,8 @@ func (s *Server) Start() error {
 	adminMux.HandleFunc("/api/projects/save", s.handleAPIProjectSave)
 	adminMux.HandleFunc("/api/projects/delete", s.handleAPIProjectDelete)
 	adminMux.HandleFunc("/api/projects/select", s.handleAPIProjectSelect)
+	adminMux.HandleFunc("/api/projects/discover", s.handleAPIProjectDiscover)
+	adminMux.HandleFunc("/api/projects/import", s.handleAPIProjectImport)
 	adminMux.HandleFunc("/api/projects/deploy-prompts", s.handleAPIProjectDeployPrompts)
 	adminMux.HandleFunc("/api/projects/deploy-test", s.handleAPIProjectDeployTest)
 	adminMux.HandleFunc("/api/password/regenerate", s.handleAPIRegeneratePassword)
@@ -183,6 +185,8 @@ func (s *Server) Start() error {
 	publicMux.HandleFunc("/api/projects/save", s.handleAPIProjectSave)
 	publicMux.HandleFunc("/api/projects/delete", s.handleAPIProjectDelete)
 	publicMux.HandleFunc("/api/projects/select", s.handleAPIProjectSelect)
+	publicMux.HandleFunc("/api/projects/discover", s.handleAPIProjectDiscover)
+	publicMux.HandleFunc("/api/projects/import", s.handleAPIProjectImport)
 	publicMux.HandleFunc("/api/projects/deploy-prompts", s.handleAPIProjectDeployPrompts)
 	publicMux.HandleFunc("/api/projects/deploy-test", s.handleAPIProjectDeployTest)
 	publicMux.HandleFunc("/api/password/regenerate", s.handleAPIRegeneratePassword)
@@ -781,6 +785,55 @@ func (s *Server) handleAPIProjectSave(w http.ResponseWriter, r *http.Request) {
 		"ok":        true,
 		"project":   savedProj,
 		"restarted": restarted,
+	})
+}
+
+// handleAPIProjectDiscover 扫描本机 Claude / Codex / Gemini CLI 使用过的项目列表
+func (s *Server) handleAPIProjectDiscover(w http.ResponseWriter, r *http.Request) {
+	if !s.requireAdminAuth(w, r) {
+		return
+	}
+	cfg := s.cfg.Get()
+	list := config.DiscoverCLIProjects(cfg.Projects)
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(map[string]any{
+		"ok":       true,
+		"projects": list,
+	})
+}
+
+// handleAPIProjectImport 批量导入选中的本机 CLI 项目（已存在的同目录项目执行安全合并）
+func (s *Server) handleAPIProjectImport(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	if !s.requireAdminAuth(w, r) {
+		return
+	}
+
+	var req struct {
+		Projects []config.ProjectConfig `json:"projects"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	added, merged, err := s.cfg.ImportProjects(req.Projects)
+	w.Header().Set("Content-Type", "application/json")
+	if err != nil {
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"ok":      false,
+			"message": err.Error(),
+		})
+		return
+	}
+
+	_ = json.NewEncoder(w).Encode(map[string]any{
+		"ok":     true,
+		"added":  added,
+		"merged": merged,
 	})
 }
 

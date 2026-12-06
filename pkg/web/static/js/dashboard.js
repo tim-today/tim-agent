@@ -91,6 +91,17 @@
       btn_del_proj: "🗑️ Delete",
       confirm_del_proj: "Delete project ",
       dup_workdir_err: "Working directory already belongs to another project: ",
+      btn_import_projects: "📥 Import CLI Projects",
+      modal_import_title: "📥 Import Local CLI Projects",
+      modal_import_tip: "Projects discovered from local Claude Code, Codex CLI, and Gemini CLI histories. Existing directories will be safely merged without overwriting your Deploy configs.",
+      import_select_all: "Select All",
+      btn_confirm_import: "📥 Import & Merge Selected",
+      import_badge_new: "✨ New",
+      import_badge_merge: "🔗 Exists (Merge)",
+      import_scanning: "⏳ Scanning local CLI histories...",
+      import_empty: "No local CLI project directories found.",
+      import_err_none: "Please select at least one project to import.",
+      import_done_tpl: "✅ Imported: {added} added, {merged} merged!",
     },
     ja: {
       app_title: "Tim-Agent コントロールセンター",
@@ -153,6 +164,17 @@
       hint_remote_access: "デフォルト無効 (127.0.0.1/localhost のみ)。有効にすると外部IPからパスワード認証で管理可能。",
       badge_remote_off: "ローカル専用",
       badge_remote_on: "外部許可",
+      btn_import_projects: "📥 CLIプロジェクト取込",
+      modal_import_title: "📥 ローカルCLIプロジェクトの一括インポート",
+      modal_import_tip: "Claude Code・Codex CLI・Gemini CLI の履歴から検出されたディレクトリです。既存プロジェクトは Deploy 設定を保持したまま安全にマージされます。",
+      import_select_all: "すべて選択",
+      btn_confirm_import: "📥 選択したプロジェクトを取り込む",
+      import_badge_new: "✨ 新規",
+      import_badge_merge: "🔗 既存 (マージ)",
+      import_scanning: "⏳ ローカルCLI履歴をスキャン中...",
+      import_empty: "ローカルCLIのプロジェクトが見つかりませんでした。",
+      import_err_none: "インポートするプロジェクトを1つ以上選択してください。",
+      import_done_tpl: "✅ 完了: 新規 {added} 件、マージ {merged} 件",
     },
     ko: {
       app_title: "Tim-Agent 제어 센터",
@@ -215,6 +237,17 @@
       hint_remote_access: "기본 비활성화 (127.0.0.1/localhost 전용). 활성화 시 외부 IP에서 비밀번호로 접속 가능.",
       badge_remote_off: "로컬 전용",
       badge_remote_on: "외부 허용",
+      btn_import_projects: "📥 CLI 프로젝트 가져오기",
+      modal_import_title: "📥 로컬 CLI 프로젝트 빠른 가져오기",
+      modal_import_tip: "로컬 Claude Code, Codex CLI, Gemini CLI 기록에서 검색된 프로젝트입니다. 이미 존재하는 디렉터리는 Deploy 설정을 유지한 채 안전하게 병합됩니다.",
+      import_select_all: "모두 선택",
+      btn_confirm_import: "📥 선택 항목 가져오기 및 병합",
+      import_badge_new: "✨ 신규",
+      import_badge_merge: "🔗 기존 (병합)",
+      import_scanning: "⏳ 로컬 CLI 기록 스캔 중...",
+      import_empty: "발견된 로컬 CLI 프로젝트가 없습니다.",
+      import_err_none: "가져올 프로젝트를 하나 이상 선택하세요.",
+      import_done_tpl: "✅ 완료: {added}개 추가, {merged}개 병합됨",
     },
     de: {
       app_title: "Tim-Agent Kontrollzentrum",
@@ -277,6 +310,17 @@
       hint_remote_access: "Standardmäßig aus (nur 127.0.0.1/localhost). Wenn aktiviert, können externe IPs mit Passwort zugreifen.",
       badge_remote_off: "Nur Lokal",
       badge_remote_on: "Extern Erlaubt",
+      btn_import_projects: "📥 CLI-Projekte importieren",
+      modal_import_title: "📥 Lokale CLI-Projekte importieren",
+      modal_import_tip: "Aus lokalen Claude Code-, Codex CLI- und Gemini CLI-Verläufen gefundene Projekte. Bestehende Verzeichnisse werden sicher zusammengeführt.",
+      import_select_all: "Alle auswählen",
+      btn_confirm_import: "📥 Auswahl importieren & zusammenführen",
+      import_badge_new: "✨ Neu",
+      import_badge_merge: "🔗 Vorhanden (Merge)",
+      import_scanning: "⏳ Durchsuche lokale CLI-Verläufe...",
+      import_empty: "Keine lokalen CLI-Projekte gefunden.",
+      import_err_none: "Bitte wählen Sie mindestens ein Projekt aus.",
+      import_done_tpl: "✅ Importiert: {added} neu, {merged} zusammengeführt",
     }
   };
 
@@ -1154,6 +1198,161 @@
   if (btnAddProject) {
     btnAddProject.addEventListener('click', function () {
       openProjectModal(null, 'basic');
+    });
+  }
+
+  // ==================== 快捷导入本机 CLI 项目 ====================
+  const btnImportProjects = document.getElementById('btnImportProjects');
+  const importProjectsModal = document.getElementById('importProjectsModal');
+  const btnCloseImportModal = document.getElementById('btnCloseImportModal');
+  const btnCancelImportModal = document.getElementById('btnCancelImportModal');
+  const btnRefreshDiscover = document.getElementById('btnRefreshDiscover');
+  const chkSelectAllImport = document.getElementById('chkSelectAllImport');
+  const importProjectsList = document.getElementById('importProjectsList');
+  const importProjectsMsg = document.getElementById('importProjectsMsg');
+  const btnConfirmImport = document.getElementById('btnConfirmImport');
+
+  let discoveredProjectsCache = [];
+
+  function closeImportModal() {
+    if (importProjectsModal) importProjectsModal.style.display = 'none';
+    if (importProjectsMsg) importProjectsMsg.style.display = 'none';
+  }
+
+  async function loadDiscoveredProjects() {
+    if (!importProjectsList) return;
+    const dict = I18N[currentLang] || I18N.en;
+    importProjectsList.innerHTML = `<div style="color:#8b949e;font-size:13px;padding:16px;text-align:center;">${dict.import_scanning || '⏳ Scanning local CLI histories...'}</div>`;
+    if (importProjectsMsg) importProjectsMsg.style.display = 'none';
+    if (chkSelectAllImport) chkSelectAllImport.checked = false;
+
+    try {
+      const res = await fetch('/api/projects/discover');
+      const data = await res.json();
+      if (!data.ok || !Array.isArray(data.projects) || data.projects.length === 0) {
+        discoveredProjectsCache = [];
+        importProjectsList.innerHTML = `<div style="color:#8b949e;font-size:13px;padding:18px;text-align:center;">${dict.import_empty || 'No local CLI project directories found.'}</div>`;
+        return;
+      }
+      discoveredProjectsCache = data.projects;
+      renderDiscoveredList();
+    } catch (e) {
+      importProjectsList.innerHTML = `<div style="color:#ff7b72;font-size:13px;padding:16px;text-align:center;">${dict.net_error || 'Network error'}</div>`;
+    }
+  }
+
+  function renderDiscoveredList() {
+    if (!importProjectsList) return;
+    const dict = I18N[currentLang] || I18N.en;
+    importProjectsList.innerHTML = '';
+
+    discoveredProjectsCache.forEach((p, idx) => {
+      const row = document.createElement('label');
+      row.className = 'import-proj-item';
+
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.className = 'import-proj-cb';
+      cb.setAttribute('data-idx', String(idx));
+      cb.checked = !p.exists;
+
+      const info = document.createElement('div');
+      info.className = 'import-proj-info';
+
+      const statusBadge = p.exists
+        ? `<span class="import-badge-merge">${escapeHtml(dict.import_badge_merge || '🔗 Exists (Merge)')}</span>`
+        : `<span class="import-badge-new">${escapeHtml(dict.import_badge_new || '✨ New')}</span>`;
+      const srcBadges = (p.sources || []).map(s => `<span class="import-badge-src">${escapeHtml(s)}</span>`).join('');
+      const existHint = p.exists && p.existing_name && p.existing_name !== p.name
+        ? ` <span style="font-size:11px;color:#8b949e;">(${escapeHtml(p.existing_name)})</span>`
+        : '';
+
+      info.innerHTML = `
+        <div class="import-proj-title">
+          <span>📁 ${escapeHtml(p.name)}</span>${existHint}
+          ${statusBadge}
+          ${srcBadges}
+        </div>
+        <div class="import-proj-dir">${escapeHtml(p.work_dir)}</div>
+      `;
+
+      row.appendChild(cb);
+      row.appendChild(info);
+      importProjectsList.appendChild(row);
+    });
+  }
+
+  if (btnImportProjects) {
+    btnImportProjects.addEventListener('click', function () {
+      if (importProjectsModal) importProjectsModal.style.display = 'flex';
+      loadDiscoveredProjects();
+    });
+  }
+  if (btnCloseImportModal) btnCloseImportModal.addEventListener('click', closeImportModal);
+  if (btnCancelImportModal) btnCancelImportModal.addEventListener('click', closeImportModal);
+  if (btnRefreshDiscover) btnRefreshDiscover.addEventListener('click', loadDiscoveredProjects);
+  if (importProjectsModal) {
+    importProjectsModal.addEventListener('click', function (e) {
+      if (e.target === importProjectsModal) closeImportModal();
+    });
+  }
+  if (chkSelectAllImport) {
+    chkSelectAllImport.addEventListener('change', function () {
+      const checked = this.checked;
+      document.querySelectorAll('.import-proj-cb').forEach(cb => {
+        cb.checked = checked;
+      });
+    });
+  }
+  if (btnConfirmImport) {
+    btnConfirmImport.addEventListener('click', async function () {
+      const dict = I18N[currentLang] || I18N.en;
+      const selected = [];
+      document.querySelectorAll('.import-proj-cb:checked').forEach(cb => {
+        const idx = parseInt(cb.getAttribute('data-idx'), 10);
+        if (!isNaN(idx) && discoveredProjectsCache[idx]) {
+          const item = discoveredProjectsCache[idx];
+          selected.push({
+            name: item.name,
+            work_dir: item.work_dir,
+            agent: item.recommended_agent || 'claude'
+          });
+        }
+      });
+
+      if (selected.length === 0) {
+        if (importProjectsMsg) {
+          importProjectsMsg.textContent = dict.import_err_none || 'Please select at least one project to import.';
+          importProjectsMsg.style.display = 'block';
+        }
+        return;
+      }
+
+      btnConfirmImport.disabled = true;
+      try {
+        const res = await fetch('/api/projects/import', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ projects: selected })
+        });
+        const data = await res.json();
+        if (data.ok) {
+          closeImportModal();
+          await fetchStatus();
+          const tpl = dict.import_done_tpl || '✅ Imported: {added} added, {merged} merged!';
+          alert(tpl.replace('{added}', data.added || 0).replace('{merged}', data.merged || 0));
+        } else if (importProjectsMsg) {
+          importProjectsMsg.textContent = '⚠️ ' + (data.message || 'Import failed');
+          importProjectsMsg.style.display = 'block';
+        }
+      } catch (e) {
+        if (importProjectsMsg) {
+          importProjectsMsg.textContent = dict.net_error || 'Network error';
+          importProjectsMsg.style.display = 'block';
+        }
+      } finally {
+        btnConfirmImport.disabled = false;
+      }
     });
   }
   if (btnCloseProjectModal) {

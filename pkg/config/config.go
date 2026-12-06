@@ -14,7 +14,7 @@ import (
 )
 
 const (
-	AppVersion     = "v2.2.0"
+	AppVersion     = "v2.2.1"
 	GitHubRepoURL  = "https://github.com/tim-today/tim-agent"
 	GitHubReleases = "https://github.com/tim-today/tim-agent/releases"
 	GitHubAPIURL   = "https://api.github.com/repos/tim-today/tim-agent/releases/latest"

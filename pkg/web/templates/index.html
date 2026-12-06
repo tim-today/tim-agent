@@ -19,7 +19,7 @@
     <header class="app-header">
       <div class="brand">
         <span class="logo-icon">⚡</span>
-        <h1>Tim-Agent <span class="badge" data-i18n="status_running">Active</span> <span class="version-badge" id="appVersionBadge">v2.2.0</span></h1>
+        <h1>Tim-Agent <span class="badge" data-i18n="status_running">Active</span> <span class="version-badge" id="appVersionBadge">v2.2.1</span></h1>
       </div>
       <div class="header-right">
         <a href="https://github.com/tim-today/tim-agent" target="_blank" class="btn btn-secondary btn-icon-only" title="GitHub Official Repository" id="btnGitHubLink">
@@ -105,7 +105,10 @@
             <h2 data-i18n="card_projects_title">📂 Project Management (Multi-Session)</h2>
             <span class="sub-hint" data-i18n="card_projects_subtitle">Configure multiple projects with independent WorkDir, CLI Agent & Deploy configs. Remote access enters the most recently operated session by default; background sessions keep running when switching.</span>
           </div>
-          <button type="button" id="btnAddProject" class="btn btn-primary btn-sm" data-i18n="btn_add_project">+ Add Project</button>
+          <div style="display: flex; gap: 8px; align-items: center; flex-shrink: 0;">
+            <button type="button" id="btnImportProjects" class="btn btn-secondary btn-sm" data-i18n="btn_import_projects">📥 Import CLI Projects</button>
+            <button type="button" id="btnAddProject" class="btn btn-primary btn-sm" data-i18n="btn_add_project">+ Add Project</button>
+          </div>
         </div>
 
         <div class="projects-list" id="projectsListContainer">
@@ -206,7 +209,7 @@
     <!-- 底部页脚 -->
     <footer class="app-footer">
       <div class="footer-left">
-        <span>Tim-Agent <span id="footerVersionText">v2.2.0</span></span>
+        <span>Tim-Agent <span id="footerVersionText">v2.2.1</span></span>
         <span class="dot-sep">•</span>
         <a href="https://github.com/tim-today/tim-agent" target="_blank" class="footer-link">GitHub Repository</a>
         <span class="dot-sep">•</span>
@@ -279,6 +282,36 @@
           <button type="submit" class="btn btn-primary" id="btnSaveProjectModal" data-i18n="btn_save_project">Save Project</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- 快捷导入本机 CLI 项目弹窗 -->
+  <div class="dash-modal-backdrop" id="importProjectsModal" style="display: none;">
+    <div class="dash-modal-dialog" style="max-width: 660px;">
+      <div class="dash-modal-header">
+        <h3 data-i18n="modal_import_title">📥 Import Local CLI Projects</h3>
+        <button type="button" class="dash-close-btn" id="btnCloseImportModal">×</button>
+      </div>
+      <div style="padding: 16px;">
+        <p style="font-size: 12.5px; color: #8b949e; margin: 0 0 12px 0;" data-i18n="modal_import_tip">
+          Projects discovered from local Claude Code, Codex CLI, and Gemini CLI histories. Existing directories will be safely merged without overwriting your Deploy configs.
+        </p>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+          <label style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; color: #c9d1d9;">
+            <input type="checkbox" id="chkSelectAllImport">
+            <span data-i18n="import_select_all">Select All</span>
+          </label>
+          <button type="button" id="btnRefreshDiscover" class="btn btn-secondary btn-sm" data-i18n="btn_refresh">Refresh</button>
+        </div>
+        <div id="importProjectsList" class="import-projects-list">
+          <!-- 动态加载本机发现的 CLI 项目 -->
+        </div>
+        <div id="importProjectsMsg" class="proj-error-msg" style="display: none; margin-top: 10px;"></div>
+        <div class="dash-modal-footer" style="margin-top: 14px; padding: 0;">
+          <button type="button" class="btn btn-secondary" id="btnCancelImportModal" data-i18n="btn_cancel">Cancel</button>
+          <button type="button" class="btn btn-primary" id="btnConfirmImport" data-i18n="btn_confirm_import">📥 Import & Merge Selected</button>
+        </div>
+      </div>
     </div>
   </div>
 

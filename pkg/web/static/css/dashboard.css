@@ -975,4 +975,81 @@ input:checked + .slider:before {
   font-size: 13px;
 }
 
+.import-projects-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 46vh;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.import-proj-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid #30363d;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.import-proj-item:hover {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: #388bfd;
+}
+
+.import-proj-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.import-proj-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #f0f6fc;
+}
+
+.import-proj-dir {
+  font-family: "SF Mono", Monaco, Menlo, monospace;
+  font-size: 11.5px;
+  color: #8b949e;
+  margin-top: 3px;
+  word-break: break-all;
+}
+
+.import-badge-new {
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 10px;
+  background: rgba(46, 160, 67, 0.2);
+  color: #3fb950;
+  border: 1px solid rgba(46, 160, 67, 0.4);
+}
+
+.import-badge-merge {
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 10px;
+  background: rgba(56, 139, 253, 0.18);
+  color: #79c0ff;
+  border: 1px solid rgba(56, 139, 253, 0.4);
+}
+
+.import-badge-src {
+  font-size: 10.5px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: rgba(139, 148, 158, 0.18);
+  color: #c9d1d9;
+  text-transform: uppercase;
+}
+
+
 
