@@ -294,6 +294,16 @@ func (s *Server) requireAdminAuth(w http.ResponseWriter, r *http.Request) bool {
 	return true
 }
 
+// requireClientAuth 客户端终端与项目管理 API 权限校验：
+// 允许本机请求，或已通过访问密码认证的远程终端用户（不受全局 RemoteAccess 控制面板开关限制）。
+func (s *Server) requireClientAuth(w http.ResponseWriter, r *http.Request) bool {
+	if isLocalRequest(r) || s.isAuthenticated(r) {
+		return true
+	}
+	http.Error(w, "Unauthorized: Please login with access password", http.StatusUnauthorized)
+	return false
+}
+
 func (s *Server) handleDashboard(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Path != "/" {
 		http.NotFound(w, r)
@@ -714,7 +724,7 @@ func (s *Server) handleAPIProjectSave(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
-	if !s.requireAdminAuth(w, r) {
+	if !s.requireClientAuth(w, r) {
 		return
 	}
 
@@ -790,7 +800,7 @@ func (s *Server) handleAPIProjectSave(w http.ResponseWriter, r *http.Request) {
 
 // handleAPIProjectDiscover 扫描本机 Claude / Codex / Gemini CLI 使用过的项目列表
 func (s *Server) handleAPIProjectDiscover(w http.ResponseWriter, r *http.Request) {
-	if !s.requireAdminAuth(w, r) {
+	if !s.requireClientAuth(w, r) {
 		return
 	}
 	cfg := s.cfg.Get()
@@ -808,7 +818,7 @@ func (s *Server) handleAPIProjectImport(w http.ResponseWriter, r *http.Request) 
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
-	if !s.requireAdminAuth(w, r) {
+	if !s.requireClientAuth(w, r) {
 		return
 	}
 
@@ -843,7 +853,7 @@ func (s *Server) handleAPIProjectDelete(w http.ResponseWriter, r *http.Request) 
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
-	if !s.requireAdminAuth(w, r) {
+	if !s.requireClientAuth(w, r) {
 		return
 	}
 
@@ -1128,7 +1138,7 @@ func (s *Server) handleAPIProjectDeployTest(w http.ResponseWriter, r *http.Reque
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
-	if !s.requireAdminAuth(w, r) {
+	if !s.requireClientAuth(w, r) {
 		return
 	}
 

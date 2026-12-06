@@ -449,6 +449,38 @@ func TestDeployMultiAppEnvVaultAndZeroPlaintextPrompts(t *testing.T) {
 	}
 }
 
+func TestRemoteAuthenticatedProjectManagementAPIs(t *testing.T) {
+	cfg := config.DefaultConfig()
+	cfg.Password = "testpwd123"
+	cfg.AuthToken = "token123456"
+	cfg.RemoteAccess = false
+
+	s, err := NewServer(cfg)
+	if err != nil {
+		t.Fatalf("NewServer failed: %v", err)
+	}
+
+	// 1. 未认证远程请求 /api/projects/discover 应返回 401
+	reqUnauth := httptest.NewRequest("GET", "/api/projects/discover", nil)
+	reqUnauth.RemoteAddr = "192.168.50.29:54321"
+	recUnauth := httptest.NewRecorder()
+	s.handleAPIProjectDiscover(recUnauth, reqUnauth)
+	if recUnauth.Code != http.StatusUnauthorized {
+		t.Fatalf("未认证远程访问 discover 应返回 401，实际: %d", recUnauth.Code)
+	}
+
+	// 2. 携带有效登录 Cookie 的远程请求应放行（即使 RemoteAccess 为 false）
+	reqAuthed := httptest.NewRequest("GET", "/api/projects/discover", nil)
+	reqAuthed.RemoteAddr = "192.168.50.29:54321"
+	reqAuthed.AddCookie(&http.Cookie{Name: "tim_session", Value: s.cfg.Get().AuthToken})
+	recAuthed := httptest.NewRecorder()
+	s.handleAPIProjectDiscover(recAuthed, reqAuthed)
+	if recAuthed.Code != http.StatusOK || !strings.Contains(recAuthed.Body.String(), `"ok":true`) {
+		t.Fatalf("已认证远程访问 discover 应返回 200 ok:true，实际: %d %s", recAuthed.Code, recAuthed.Body.String())
+	}
+}
+
+
 
 
 
