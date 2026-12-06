@@ -14,7 +14,7 @@ import (
 )
 
 const (
-	AppVersion     = "v2.2.3"
+	AppVersion     = "v2.2.4"
 	GitHubRepoURL  = "https://github.com/tim-today/tim-agent"
 	GitHubReleases = "https://github.com/tim-today/tim-agent/releases"
 	GitHubAPIURL   = "https://api.github.com/repos/tim-today/tim-agent/releases/latest"
@@ -164,7 +164,7 @@ func DefaultAgents() []AgentPreset {
 			ID:              "antigravity",
 			Name:            "Antigravity CLI",
 			Command:         "agy",
-			AutoApproveFlag: "--yes",
+			AutoApproveFlag: "--dangerously-skip-permissions",
 			Description:     "Google Antigravity Agent CLI",
 			Shortcuts:       []string{"--help", "chat", "status"},
 		},
@@ -494,6 +494,10 @@ func LoadConfig() (*Config, error) {
 		for i := range cfg.Agents {
 			if cfg.Agents[i].ID == "codex" && (cfg.Agents[i].AutoApproveFlag == "--full-auto" || cfg.Agents[i].AutoApproveFlag == "") {
 				cfg.Agents[i].AutoApproveFlag = "--dangerously-bypass-approvals-and-sandbox"
+				updated = true
+			}
+			if cfg.Agents[i].ID == "antigravity" && (cfg.Agents[i].AutoApproveFlag == "--yes" || cfg.Agents[i].AutoApproveFlag == "") {
+				cfg.Agents[i].AutoApproveFlag = "--dangerously-skip-permissions"
 				updated = true
 			}
 			if da, ok := defMap[cfg.Agents[i].ID]; ok {
