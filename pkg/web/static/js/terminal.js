@@ -75,6 +75,44 @@
       btn_top_deploy: "🚀 Deploy ▾",
       modal_project_switch_title: "📂 Switch Project Session",
       modal_project_switch_tip: "Click to switch project immediately; previous sessions stay running in the background:",
+      btn_project_more: "⋯ More (Manage / Import Projects)",
+      card_projects_title: "📂 Project Management (Multi-Session)",
+      btn_import_projects: "📥 Import CLI Projects",
+      btn_add_project: "+ Add Project",
+      modal_proj_add_title: "📂 Add New Project",
+      modal_proj_edit_title: "✏️ Edit Project",
+      tab_basic_info: "📂 Basic Info",
+      tab_deploy_cfg: "🚀 Deploy Config (Multi-App/Env)",
+      btn_add_deploy_app: "+ Add Deploy App",
+      label_proj_name: "Project Name:",
+      label_proj_workdir: "Working Directory (WorkDir):",
+      hint_proj_workdir: "⚠️ Each project must use a unique directory; the same directory cannot be shared across projects.",
+      label_proj_agent: "CLI Agent Preset:",
+      label_proj_auto_approve: "⚡ Auto-Approve / Bypass Sandbox",
+      label_proj_set_active: "Set as current active project (default for remote connection)",
+      btn_save_project: "Save Project",
+      modal_import_title: "📥 Import Local CLI Projects",
+      modal_import_tip: "Projects discovered from local Claude Code, Codex CLI, and Gemini CLI histories. Existing directories will be safely merged without overwriting your Deploy configs.",
+      import_select_all: "Select All",
+      btn_refresh: "Refresh",
+      btn_confirm_import: "📥 Import & Merge Selected",
+      import_scanning: "⏳ Scanning local CLI histories...",
+      import_empty: "No local CLI project directories found.",
+      import_badge_new: "✨ New",
+      import_badge_merge: "🔗 Exists (Merge)",
+      import_err_none: "Please select at least one project to import.",
+      import_done_tpl: "✅ Imported: {added} added, {merged} merged!",
+      dup_workdir_err: "Working directory already belongs to project: ",
+      net_error: "Network error",
+      confirm_del_proj: "Delete project ",
+      btn_switch_open: "🚀 Switch",
+      btn_set_active: "▶️ Activate",
+      btn_restart_proj: "🔄 Restart",
+      btn_edit_proj: "✏️ Edit",
+      btn_del_proj: "🗑️ Delete",
+      badge_active_recent: "⭐ Recent Active",
+      badge_standby: "Standby",
+      status_running_badge: "Running",
       modal_deploy_select_title: "🚀 Select Deploy App & Environment",
       btn_generic_deploy: "Send Generic Deploy Prompt",
       modal_num_title: "🔢 Number Picker (0-9)",
@@ -184,6 +222,44 @@
       btn_top_deploy: "🚀 デプロイ ▾",
       modal_project_switch_title: "📂 プロジェクト切替",
       modal_project_switch_tip: "タップで即座にプロジェクトを切り替えます（元のセッションはバックグラウンドで継続）:",
+      btn_project_more: "⋯ その他（プロジェクト管理・インポート）",
+      card_projects_title: "📂 プロジェクト管理 (マルチセッション)",
+      btn_import_projects: "📥 CLIプロジェクトをインポート",
+      btn_add_project: "+ プロジェクト追加",
+      modal_proj_add_title: "📂 新規プロジェクト追加",
+      modal_proj_edit_title: "✏️ プロジェクト編集",
+      tab_basic_info: "📂 基本情報",
+      tab_deploy_cfg: "🚀 デプロイ設定 (複数アプリ/環境)",
+      btn_add_deploy_app: "+ アプリ追加",
+      label_proj_name: "プロジェクト名:",
+      label_proj_workdir: "作業ディレクトリ (WorkDir):",
+      hint_proj_workdir: "⚠️ 各プロジェクトは固有のディレクトリが必要です。同じディレクトリを共有できません。",
+      label_proj_agent: "CLI Agent プリセット:",
+      label_proj_auto_approve: "⚡ 自動承認 / サンドボックスバイパス",
+      label_proj_set_active: "現在のアクティブプロジェクトに設定（リモート接続時のデフォルト）",
+      btn_save_project: "保存",
+      modal_import_title: "📥 ローカルCLIプロジェクトをインポート",
+      modal_import_tip: "ローカルの Claude Code、Codex CLI、Gemini CLI の履歴から検出されました。既存ディレクトリは Deploy 設定を上書きせず安全にマージされます。",
+      import_select_all: "すべて選択",
+      btn_refresh: "更新",
+      btn_confirm_import: "📥 選択をインポート・マージ",
+      import_scanning: "⏳ ローカルCLI履歴をスキャン中...",
+      import_empty: "ローカルCLIプロジェクトが見つかりませんでした。",
+      import_badge_new: "✨ 新規",
+      import_badge_merge: "🔗 既存 (マージ)",
+      import_err_none: "インポートするプロジェクトを1つ以上選択してください。",
+      import_done_tpl: "✅ インポート完了: {added} 件追加、{merged} 件マージ！",
+      dup_workdir_err: "作業ディレクトリは既に別のプロジェクトで使用されています: ",
+      net_error: "ネットワークエラー",
+      confirm_del_proj: "プロジェクトを削除しますか ",
+      btn_switch_open: "🚀 切替",
+      btn_set_active: "▶️ アクティブ化",
+      btn_restart_proj: "🔄 再起動",
+      btn_edit_proj: "✏️ 編集",
+      btn_del_proj: "🗑️ 削除",
+      badge_active_recent: "⭐ 最近のアクティブ",
+      badge_standby: "待機中",
+      status_running_badge: "実行中",
       modal_deploy_select_title: "🚀 デプロイ先アプリ＆環境を選択",
       btn_generic_deploy: "汎用デプロイ指示を送信",
       modal_num_title: "🔢 数字選択 (0-9)",
@@ -293,6 +369,44 @@
       btn_top_deploy: "🚀 배포 ▾",
       modal_project_switch_title: "📂 프로젝트 세션 전환",
       modal_project_switch_tip: "클릭 시 즉시 전환되며 기존 세션은 백그라운드에서 계속 유지됩니다:",
+      btn_project_more: "⋯ 더보기 (프로젝트 관리 / 가져오기)",
+      card_projects_title: "📂 프로젝트 관리 (다중 세션)",
+      btn_import_projects: "📥 CLI 프로젝트 가져오기",
+      btn_add_project: "+ 프로젝트 추가",
+      modal_proj_add_title: "📂 새 프로젝트 추가",
+      modal_proj_edit_title: "✏️ 프로젝트 편집",
+      tab_basic_info: "📂 기본 정보",
+      tab_deploy_cfg: "🚀 배포 설정 (다중 앱/환경)",
+      btn_add_deploy_app: "+ 배포 앱 추가",
+      label_proj_name: "프로젝트 이름:",
+      label_proj_workdir: "작업 디렉토리 (WorkDir):",
+      hint_proj_workdir: "⚠️ 각 프로젝트는 고유한 디렉토리를 사용해야 합니다.",
+      label_proj_agent: "CLI Agent 프리셋:",
+      label_proj_auto_approve: "⚡ 자동 승인 / 샌드박스 우회",
+      label_proj_set_active: "현재 활성 프로젝트로 설정 (원격 접속 시 기본값)",
+      btn_save_project: "저장",
+      modal_import_title: "📥 로컬 CLI 프로젝트 가져오기",
+      modal_import_tip: "로컬 Claude Code, Codex CLI, Gemini CLI 기록에서 발견된 프로젝트입니다. 기존 디렉토리는 Deploy 설정을 덮어쓰지 않고 안전하게 병합됩니다.",
+      import_select_all: "전체 선택",
+      btn_refresh: "새로고침",
+      btn_confirm_import: "📥 선택 항목 가져오기 및 병합",
+      import_scanning: "⏳ 로컬 CLI 기록 스캔 중...",
+      import_empty: "로컬 CLI 프로젝트 디렉토리를 찾지 못했습니다.",
+      import_badge_new: "✨ 신규",
+      import_badge_merge: "🔗 기존 (병합)",
+      import_err_none: "가져올 프로젝트를 하나 이상 선택하세요.",
+      import_done_tpl: "✅ 가져오기 완료: {added}개 추가, {merged}개 병합!",
+      dup_workdir_err: "작업 디렉토리가 이미 다른 프로젝트에 속해 있습니다: ",
+      net_error: "네트워크 오류",
+      confirm_del_proj: "프로젝트를 삭제하시겠습니까 ",
+      btn_switch_open: "🚀 전환",
+      btn_set_active: "▶️ 활성화",
+      btn_restart_proj: "🔄 재시작",
+      btn_edit_proj: "✏️ 편집",
+      btn_del_proj: "🗑️ 삭제",
+      badge_active_recent: "⭐ 최근 활성",
+      badge_standby: "대기 중",
+      status_running_badge: "실행 중",
       modal_deploy_select_title: "🚀 배포 앱 및 환경 선택",
       btn_generic_deploy: "일반 배포 프롬프트 전송",
       modal_num_title: "🔢 숫자 선택 (0-9)",
@@ -402,6 +516,44 @@
       btn_top_deploy: "🚀 Deploy ▾",
       modal_project_switch_title: "📂 Projektsitzung wechseln",
       modal_project_switch_tip: "Klicken zum sofortigen Wechsel; bisherige Sitzungen laufen im Hintergrund weiter:",
+      btn_project_more: "⋯ Mehr (Projekte verwalten / importieren)",
+      card_projects_title: "📂 Projektverwaltung (Multi-Session)",
+      btn_import_projects: "📥 CLI-Projekte importieren",
+      btn_add_project: "+ Projekt hinzufügen",
+      modal_proj_add_title: "📂 Neues Projekt hinzufügen",
+      modal_proj_edit_title: "✏️ Projekt bearbeiten",
+      tab_basic_info: "📂 Basisdaten",
+      tab_deploy_cfg: "🚀 Deploy-Konfig (Multi-App/Env)",
+      btn_add_deploy_app: "+ Deploy-App hinzufügen",
+      label_proj_name: "Projektname:",
+      label_proj_workdir: "Arbeitsverzeichnis (WorkDir):",
+      hint_proj_workdir: "⚠️ Jedes Projekt benötigt ein eigenes Verzeichnis.",
+      label_proj_agent: "CLI Agent Preset:",
+      label_proj_auto_approve: "⚡ Auto-Approve / Sandbox umgehen",
+      label_proj_set_active: "Als aktuelles aktives Projekt festlegen",
+      btn_save_project: "Projekt speichern",
+      modal_import_title: "📥 Lokale CLI-Projekte importieren",
+      modal_import_tip: "Gefunden in lokalen Claude Code-, Codex CLI- und Gemini CLI-Verläufen. Vorhandene Verzeichnisse werden sicher zusammengeführt, ohne Deploy-Konfigs zu überschreiben.",
+      import_select_all: "Alle auswählen",
+      btn_refresh: "Aktualisieren",
+      btn_confirm_import: "📥 Ausgewählte importieren & zusammenführen",
+      import_scanning: "⏳ Durchsuche lokale CLI-Verläufe...",
+      import_empty: "Keine lokalen CLI-Projektverzeichnisse gefunden.",
+      import_badge_new: "✨ Neu",
+      import_badge_merge: "🔗 Vorhanden (Zusammenführen)",
+      import_err_none: "Bitte wählen Sie mindestens ein Projekt zum Importieren aus.",
+      import_done_tpl: "✅ Importiert: {added} hinzugefügt, {merged} zusammengeführt!",
+      dup_workdir_err: "Arbeitsverzeichnis gehört bereits zu Projekt: ",
+      net_error: "Netzwerkfehler",
+      confirm_del_proj: "Projekt löschen ",
+      btn_switch_open: "🚀 Wechseln",
+      btn_set_active: "▶️ Aktivieren",
+      btn_restart_proj: "🔄 Neustarten",
+      btn_edit_proj: "✏️ Bearbeiten",
+      btn_del_proj: "🗑️ Löschen",
+      badge_active_recent: "⭐ Zuletzt aktiv",
+      badge_standby: "Bereit",
+      status_running_badge: "Läuft",
       modal_deploy_select_title: "🚀 Deploy-App & Umgebung wählen",
       btn_generic_deploy: "Allgemeinen Deploy-Prompt senden",
       modal_num_title: "🔢 Ziffernauswahl (0-9)",
@@ -2589,6 +2741,8 @@
 
   let currentAgents = [];
   let currentProjectsStatus = [];
+  let currentConfigProjects = [];
+  let currentActiveProjectId = '';
   let currentActiveAgent = 'claude';
   let currentAutoApprove = false;
 
@@ -2599,6 +2753,8 @@
       if (data && data.config) {
         currentAgents = data.config.agents || [];
         currentProjectsStatus = data.projects_status || [];
+        currentConfigProjects = data.config.projects || [];
+        currentActiveProjectId = data.active_project_id || '';
 
         // 查找当前会话对应的项目状态
         let matchedProj = null;
@@ -2767,6 +2923,210 @@
       await fetchAgentInfo();
       renderProjectSwitchList();
       if (projectSwitchModal) projectSwitchModal.style.display = 'flex';
+    });
+  }
+
+  // 客户端项目管理弹窗 (More -> 导入 CLI 会话 / 新建 / 编辑 / 删除 / Deploy 配置)
+  const btnOpenProjectManageFromSwitch = document.getElementById('btnOpenProjectManageFromSwitch');
+  const termProjectManageModal = document.getElementById('termProjectManageModal');
+  const btnCloseTermProjectManageModal = document.getElementById('btnCloseTermProjectManageModal');
+  const btnTermImportProjects = document.getElementById('btnTermImportProjects');
+  const btnTermAddProject = document.getElementById('btnTermAddProject');
+  const termProjectsManageList = document.getElementById('termProjectsManageList');
+
+  const termProjManager = window.TimProjectManager ? window.TimProjectManager.create({
+    getDict: function () { return TERM_I18N[currentUiLang] || TERM_I18N.en; },
+    getAgents: function () { return currentAgents; },
+    getExistingProjects: function () { return currentConfigProjects; },
+    onUpdated: async function () {
+      await fetchAgentInfo();
+      renderProjectSwitchList();
+      renderTermProjectManageList();
+    }
+  }) : null;
+
+  function closeTermProjectManageModal() {
+    if (termProjectManageModal) termProjectManageModal.style.display = 'none';
+  }
+
+  function renderTermProjectManageList() {
+    if (!termProjectsManageList) return;
+    const dict = TERM_I18N[currentUiLang] || TERM_I18N.en;
+    termProjectsManageList.innerHTML = '';
+
+    if (!currentProjectsStatus || currentProjectsStatus.length === 0) {
+      termProjectsManageList.innerHTML = '<div style="color:#8b949e;font-size:13px;padding:16px;text-align:center;">No projects configured yet.</div>';
+      return;
+    }
+
+    const totalCount = currentProjectsStatus.length;
+    currentProjectsStatus.forEach(p => {
+      const isActive = p.is_active || (currentActiveProjectId && p.id === currentActiveProjectId);
+      const isCurrentTerm = p.id === currentSessionId;
+      const isRunning = !!(p.is_running || p.running);
+      const row = document.createElement('div');
+      row.className = 'project-item-row' + (isActive || isCurrentTerm ? ' active-project' : '');
+
+      const runBadgeClass = isRunning ? 'status-green' : 'status-gray';
+      const runBadgeText = isRunning
+        ? `${dict.status_running_badge || 'Running'} (PID: ${p.pid || '--'})`
+        : (dict.badge_standby || 'Standby');
+      const activeBadgeHtml = isActive
+        ? `<span class="session-badge status-active-star">${dict.badge_active_recent || '⭐ Recent Active'}</span>`
+        : '';
+      const currentTermBadge = isCurrentTerm
+        ? `<span class="session-badge status-blue">[Current]</span>`
+        : '';
+      const approveTag = p.auto_approve ? ' [⚡Auto]' : '';
+      const deployAppsCount = (p.deploy_apps && p.deploy_apps.length) || p.deploy_apps_count || 0;
+      const deployBadgeHtml = deployAppsCount > 0
+        ? `<span class="session-badge status-green">🚀 Deploy: ${deployAppsCount}</span>`
+        : '';
+
+      row.innerHTML = `
+        <div class="project-item-main">
+          <div class="project-item-title-line">
+            <span class="project-item-name">📂 ${escapeHtmlTerm(p.name || p.id)}</span>
+            ${currentTermBadge}
+            ${activeBadgeHtml}
+            <span class="session-badge ${runBadgeClass}">${escapeHtmlTerm(runBadgeText)}</span>
+            <span class="session-badge status-blue">🤖 ${escapeHtmlTerm((p.active_agent || p.agent || 'claude') + approveTag)}</span>
+            ${deployBadgeHtml}
+          </div>
+          <div class="project-item-dir">📁 ${escapeHtmlTerm(p.work_dir || '')}</div>
+        </div>
+        <div class="project-item-actions">
+          <button type="button" class="btn btn-sm btn-primary btn-term-proj-switch">${dict.btn_switch_open || '🚀 Switch'}</button>
+          <button type="button" class="btn btn-sm btn-secondary btn-term-proj-activate">${dict.btn_set_active || '▶️ Activate'}</button>
+          <button type="button" class="btn btn-sm btn-secondary btn-term-proj-restart">${dict.btn_restart_proj || '🔄 Restart'}</button>
+          <button type="button" class="btn btn-sm btn-secondary btn-term-proj-edit">${dict.btn_edit_proj || '✏️ Edit'}</button>
+          ${totalCount > 1 ? `<button type="button" class="btn btn-sm btn-danger btn-term-proj-del">${dict.btn_del_proj || '🗑️ Delete'}</button>` : ''}
+        </div>
+      `;
+
+      row.querySelector('.btn-term-proj-switch').onclick = async function () {
+        closeTermProjectManageModal();
+        await switchProjectSession(p);
+      };
+
+      row.querySelector('.btn-term-proj-activate').onclick = async function () {
+        try {
+          const res = await fetch('/api/projects/select', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ project_id: p.id })
+          });
+          const resData = await res.json();
+          if (resData.ok) {
+            await fetchAgentInfo();
+            renderTermProjectManageList();
+            renderProjectSwitchList();
+          } else {
+            alert(resData.message || 'Error');
+          }
+        } catch (err) {
+          alert((dict.net_error || 'Network error') + ': ' + err.message);
+        }
+      };
+
+      row.querySelector('.btn-term-proj-restart').onclick = async function () {
+        const approveText = p.auto_approve ? '[Auto-Approve]' : '[Standard]';
+        if (!confirm(`Restart terminal session for project "${p.name}" (${approveText} [${p.agent || p.active_agent}])?`)) return;
+        try {
+          const res = await fetch('/api/sessions/restart', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              project_id: p.id,
+              agent: p.agent || p.active_agent,
+              work_dir: p.work_dir,
+              auto_approve: !!p.auto_approve
+            })
+          });
+          const resData = await res.json();
+          if (resData.ok) {
+            await fetchAgentInfo();
+            renderTermProjectManageList();
+          } else {
+            alert(resData.message || 'Error');
+          }
+        } catch (err) {
+          alert((dict.net_error || 'Network error') + ': ' + err.message);
+        }
+      };
+
+      row.querySelector('.btn-term-proj-edit').onclick = function () {
+        if (termProjManager) termProjManager.openProjectModal(p, 'basic');
+      };
+
+      const btnDel = row.querySelector('.btn-term-proj-del');
+      if (btnDel) {
+        btnDel.onclick = async function () {
+          if (!confirm(`${dict.confirm_del_proj || 'Delete project '}「${p.name}」?`)) return;
+          try {
+            const res = await fetch('/api/projects/delete', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ id: p.id })
+            });
+            if (!res.ok) {
+              const errText = await res.text();
+              throw new Error(errText || `HTTP ${res.status}`);
+            }
+            const resData = await res.json();
+            if (resData.ok) {
+              const deletedCurrent = p.id === currentSessionId;
+              await fetchAgentInfo();
+              renderTermProjectManageList();
+              renderProjectSwitchList();
+              if (deletedCurrent && currentProjectsStatus.length > 0) {
+                const nextProj = currentProjectsStatus.find(item => item.id === resData.active_project_id) || currentProjectsStatus[0];
+                if (nextProj) {
+                  closeTermProjectManageModal();
+                  await switchProjectSession(nextProj);
+                }
+              }
+            } else {
+              alert(resData.message || 'Error');
+            }
+          } catch (err) {
+            alert((dict.net_error || 'Network error') + ': ' + err.message);
+          }
+        };
+      }
+
+      termProjectsManageList.appendChild(row);
+    });
+  }
+
+  async function openTermProjectManageModal() {
+    await fetchAgentInfo();
+    renderTermProjectManageList();
+    if (termProjectManageModal) termProjectManageModal.style.display = 'flex';
+  }
+
+  if (btnOpenProjectManageFromSwitch) {
+    btnOpenProjectManageFromSwitch.addEventListener('click', function () {
+      closeProjectSwitchModal();
+      openTermProjectManageModal();
+    });
+  }
+  if (btnCloseTermProjectManageModal) {
+    btnCloseTermProjectManageModal.addEventListener('click', closeTermProjectManageModal);
+  }
+  if (termProjectManageModal) {
+    termProjectManageModal.addEventListener('click', function (e) {
+      if (e.target === termProjectManageModal) closeTermProjectManageModal();
+    });
+  }
+  if (btnTermImportProjects) {
+    btnTermImportProjects.addEventListener('click', function () {
+      if (termProjManager) termProjManager.openImportModal();
+    });
+  }
+  if (btnTermAddProject) {
+    btnTermAddProject.addEventListener('click', function () {
+      if (termProjManager) termProjManager.openProjectModal(null, 'basic');
     });
   }
 

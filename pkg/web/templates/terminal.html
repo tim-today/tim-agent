@@ -11,8 +11,8 @@
   <meta name="apple-mobile-web-app-title" content="TimAgent">
   <link rel="apple-touch-icon" href="/img/icon-192.png">
   <link rel="icon" type="image/png" href="/img/icon.png">
-  <link rel="stylesheet" href="/css/xterm.css?v=2.2.1">
-  <link rel="stylesheet" href="/css/terminal.css?v=2.2.1">
+  <link rel="stylesheet" href="/css/xterm.css?v=2.2.2">
+  <link rel="stylesheet" href="/css/terminal.css?v=2.2.2">
 </head>
 <body class="dark-theme">
   <!-- 顶部状态栏与工具条 -->
@@ -202,6 +202,119 @@
           <!-- 动态加载后台配置的项目列表 -->
         </div>
       </div>
+      <div class="modal-footer" style="justify-content: space-between;">
+        <button type="button" class="btn btn-outline" id="btnOpenProjectManageFromSwitch" style="width: 100%; font-size: 13px;" data-i18n="btn_project_more">⋯ More (Manage / Import Projects)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 客户端项目管理弹窗 (与控制面板项目管理功能一致) -->
+  <div class="modal-backdrop" id="termProjectManageModal" style="display: none;">
+    <div class="modal-dialog dash-modal-lg">
+      <div class="modal-header">
+        <h3 data-i18n="card_projects_title">📂 Project Management (Multi-Session)</h3>
+        <button class="close-btn" id="btnCloseTermProjectManageModal">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="term-proj-manage-toolbar">
+          <button type="button" class="btn btn-secondary btn-sm" id="btnTermImportProjects" data-i18n="btn_import_projects">📥 Import CLI Projects</button>
+          <button type="button" class="btn btn-primary btn-sm" id="btnTermAddProject" data-i18n="btn_add_project">+ Add Project</button>
+        </div>
+        <div class="projects-list" id="termProjectsManageList">
+          <!-- 动态加载项目管理列表 -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 新增/编辑项目弹窗 (含多应用多环境部署配置，与控制面板共用 TimProjectManager) -->
+  <div class="dash-modal-backdrop" id="projectModal" style="display: none;">
+    <div class="dash-modal-dialog dash-modal-lg">
+      <div class="dash-modal-header">
+        <h3 id="projectModalTitle" data-i18n="modal_proj_add_title">📂 Add New Project</h3>
+        <button type="button" class="dash-modal-close" id="btnCloseProjectModal">×</button>
+      </div>
+      <form id="projectForm" class="dash-modal-body">
+        <input type="hidden" id="projIdInput">
+
+        <div class="proj-modal-tabs">
+          <button type="button" class="proj-tab-btn active" id="tabBtnBasic" data-tab="basic" data-i18n="tab_basic_info">📂 Basic Info</button>
+          <button type="button" class="proj-tab-btn" id="tabBtnDeploy" data-tab="deploy" data-i18n="tab_deploy_cfg">🚀 Deploy Config (Multi-App/Env)</button>
+          <button type="button" class="btn btn-primary btn-sm" id="btnAddDeployApp" style="margin-left: auto;" data-i18n="btn_add_deploy_app">+ Add Deploy App</button>
+        </div>
+
+        <div class="proj-tab-pane" id="tabPaneBasic">
+          <div class="form-item">
+            <label for="projNameInput" data-i18n="label_proj_name">Project Name:</label>
+            <input type="text" id="projNameInput" class="form-input" placeholder="e.g. Tim-Agent / E-Commerce Backend" required>
+          </div>
+          <div class="form-item">
+            <label for="projWorkDirInput" data-i18n="label_proj_workdir">Working Directory (WorkDir):</label>
+            <input type="text" id="projWorkDirInput" class="form-input" placeholder="/Users/username/Workspace/my-project" required>
+            <small data-i18n="hint_proj_workdir">⚠️ Each project must use a unique directory; the same directory cannot be shared across projects.</small>
+          </div>
+          <div class="form-item">
+            <label for="projAgentSelect" data-i18n="label_proj_agent">CLI Agent Preset:</label>
+            <select id="projAgentSelect" class="form-select"></select>
+          </div>
+          <div class="form-item">
+            <div class="checkbox-inline" style="margin-top: 2px;">
+              <input type="checkbox" id="projAutoApproveCheck">
+              <label for="projAutoApproveCheck" data-i18n="label_proj_auto_approve">
+                ⚡ Auto-Approve / Bypass Sandbox
+              </label>
+            </div>
+          </div>
+          <div class="form-item">
+            <div class="checkbox-inline" style="margin-top: 2px;">
+              <input type="checkbox" id="projSetActiveCheck" checked>
+              <label for="projSetActiveCheck" data-i18n="label_proj_set_active">
+                Set as current active project (default for remote connection)
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="proj-tab-pane" id="tabPaneDeploy" style="display: none;">
+          <div id="deployAppsContainer" class="deploy-apps-list"></div>
+        </div>
+
+        <div id="projErrorMsg" class="proj-error-msg" style="display: none;"></div>
+        <div class="dash-modal-footer">
+          <button type="button" class="btn btn-secondary" id="btnCancelProjectModal" data-i18n="btn_cancel">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="btnSaveProjectModal" data-i18n="btn_save_project">Save Project</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 快捷导入本机 CLI 项目弹窗 -->
+  <div class="dash-modal-backdrop" id="importProjectsModal" style="display: none;">
+    <div class="dash-modal-dialog" style="max-width: 660px;">
+      <div class="dash-modal-header">
+        <h3 data-i18n="modal_import_title">📥 Import Local CLI Projects</h3>
+        <button type="button" class="dash-close-btn" id="btnCloseImportModal">×</button>
+      </div>
+      <div class="dash-modal-body">
+        <p style="font-size: 12.5px; color: #8b949e; margin: 0 0 12px 0;" data-i18n="modal_import_tip">
+          Projects discovered from local Claude Code, Codex CLI, and Gemini CLI histories. Existing directories will be safely merged without overwriting your Deploy configs.
+        </p>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+          <label style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; color: #c9d1d9;">
+            <input type="checkbox" id="chkSelectAllImport">
+            <span data-i18n="import_select_all">Select All</span>
+          </label>
+          <button type="button" id="btnRefreshDiscover" class="btn btn-secondary btn-sm" data-i18n="btn_refresh">Refresh</button>
+        </div>
+        <div id="importProjectsList" class="import-projects-list">
+          <!-- 动态加载本机发现的 CLI 项目 -->
+        </div>
+        <div id="importProjectsMsg" class="proj-error-msg" style="display: none; margin-top: 10px;"></div>
+        <div class="dash-modal-footer" style="margin-top: 14px; padding: 0;">
+          <button type="button" class="btn btn-secondary" id="btnCancelImportModal" data-i18n="btn_cancel">Cancel</button>
+          <button type="button" class="btn btn-primary" id="btnConfirmImport" data-i18n="btn_confirm_import">📥 Import & Merge Selected</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -375,7 +488,7 @@
         <div style="font-size: 38px; margin-bottom: 8px;">🚀</div>
         <h2 style="margin: 0 0 6px 0; font-size: 20px; color: #58a6ff;">Tim-Agent</h2>
         <div style="display: inline-block; padding: 2px 10px; background: rgba(56,139,253,0.15); border: 1px solid #388bfd; border-radius: 12px; font-size: 13px; font-weight: 600; color: #58a6ff; margin-bottom: 12px;">
-          <span id="appVersionText">v2.2.1</span>
+          <span id="appVersionText">v2.2.2</span>
         </div>
         <p style="font-size: 13px; color: #8b949e; line-height: 1.5; margin: 0 0 16px 0;" data-i18n="about_desc">
           Native GUI Terminal Agent & Mobile Vibe Coding Hub
@@ -399,8 +512,9 @@
     </div>
   </div>
 
-  <script src="/js/xterm.js?v=2.2.1"></script>
-  <script src="/js/addon-fit.js?v=2.2.1"></script>
-  <script src="/js/terminal.js?v=2.2.1"></script>
+  <script src="/js/xterm.js?v=2.2.2"></script>
+  <script src="/js/addon-fit.js?v=2.2.2"></script>
+  <script src="/js/project_manager.js?v=2.2.2"></script>
+  <script src="/js/terminal.js?v=2.2.2"></script>
 </body>
 </html>
