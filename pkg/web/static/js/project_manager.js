@@ -29,8 +29,10 @@
       username: 'root',
       auth_type: 'password',
       password: '',
+      has_password: false,
       ssh_key_path: '',
       ssh_key_content: '',
+      has_ssh_key_content: false,
       remote_dir: '',
       custom_prompt: '',
       ignore_files: '.git\nnode_modules\n.DS_Store'
@@ -120,7 +122,7 @@
       if (tabPaneDeploy) tabPaneDeploy.style.display = isDeploy ? 'block' : 'none';
     }
 
-    async function testDeployEnvConnection(env, btnEl, statusEl) {
+    async function testDeployEnvConnection(env, btnEl, statusEl, appId) {
       if (!btnEl) return;
       const origText = btnEl.textContent;
       btnEl.disabled = true;
@@ -130,10 +132,14 @@
         statusEl.style.color = '#8b949e';
       }
       try {
+        const payload = Object.assign({}, env, {
+          project_id: projIdInput ? projIdInput.value.trim() : '',
+          app_id: appId || ''
+        });
         const res = await fetch('/api/projects/deploy-test', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(env)
+          body: JSON.stringify(payload)
         });
         if (!res.ok) {
           const errText = await res.text();
@@ -212,7 +218,7 @@
               `;
               const btnTest = pill.querySelector('.btn-inline-test');
               btnTest.addEventListener('click', function () {
-                testDeployEnvConnection(env, btnTest, null);
+                testDeployEnvConnection(env, btnTest, null, app.id);
               });
               envsWrap.appendChild(pill);
             });
@@ -286,6 +292,22 @@
         const isLocal = env.method === 'local_cmd';
         const isKeyAuth = env.auth_type === 'ssh_key';
         const defaultPort = env.method === 'sftp_ftp' ? 21 : 22;
+        const hasSavedPwd = !!env.has_password;
+        const hasSavedKey = !!env.has_ssh_key_content;
+        const maskedBadgeStyle = 'display:inline-block;margin-left:6px;padding:1px 6px;border-radius:10px;font-size:10.5px;font-weight:600;background:rgba(46,160,67,0.16);color:#3fb950;border:1px solid rgba(46,160,67,0.4);vertical-align:middle;';
+        const secretHintStyle = 'font-size:11px;margin-top:4px;line-height:1.4;';
+        const pwdPlaceholder = hasSavedPwd
+          ? '•••••••• (Saved — leave blank to keep current)'
+          : 'Enter password or token';
+        const keyPlaceholder = hasSavedKey
+          ? '•••••••• (Private key saved in Vault — leave blank to keep current key, or paste a new key to replace)'
+          : '-----BEGIN OPENSSH PRIVATE KEY-----\nPaste private key content directly here; stored securely in Vault with 0600 permissions...';
+        const pwdHintText = env.password
+          ? 'New password/token entered — will replace the saved value after saving.'
+          : 'Saved password/token is hidden for security. Leave blank to keep existing value unchanged.';
+        const keyHintText = (env.ssh_key_content || '').trim()
+          ? 'New private key entered — will replace the saved key after saving.'
+          : 'Saved private key is hidden for security. Leave blank to keep existing key unchanged.';
 
         envBox.innerHTML = `
           <div class="deploy-env-header">
@@ -325,8 +347,9 @@
               </select>
             </div>
             <div class="form-item env-remote-field env-pwd-wrap" style="${(isLocal || isKeyAuth) ? 'display:none;' : ''}">
-              <label>Server Password / Token:</label>
-              <input type="password" class="form-input env-password" autocomplete="new-password" placeholder="Enter password or token" value="${escapeHtml(env.password || '')}">
+              <label>Server Password / Token:${hasSavedPwd ? `<span style="${maskedBadgeStyle}">🔒 Saved (Masked)</span>` : ''}</label>
+              <input type="password" class="form-input env-password" autocomplete="new-password" placeholder="${escapeHtml(pwdPlaceholder)}" value="${escapeHtml(env.password || '')}">
+              ${hasSavedPwd ? `<div class="env-pwd-hint" style="${secretHintStyle}color:${env.password ? '#d29922' : '#8b949e'};">${escapeHtml(pwdHintText)}</div>` : ''}
             </div>
             <div class="form-item env-remote-field env-key-wrap" style="${(isLocal || !isKeyAuth) ? 'display:none;' : ''}">
               <label>SSH Private Key File Path (Optional):</label>
@@ -338,8 +361,9 @@
             </div>
 
             <div class="form-item span-3 env-remote-field env-key-content-wrap" style="${(isLocal || !isKeyAuth) ? 'display:none;' : ''}">
-              <label>SSH Private Key Text (Paste -----BEGIN ... PRIVATE KEY----- directly):</label>
-              <textarea class="form-input env-ssh-key-content" rows="3" placeholder="-----BEGIN OPENSSH PRIVATE KEY-----&#10;Paste private key content directly here; stored securely in Vault with 0600 permissions...">${escapeHtml(env.ssh_key_content || '')}</textarea>
+              <label>SSH Private Key Text (Paste -----BEGIN ... PRIVATE KEY----- directly):${hasSavedKey ? `<span style="${maskedBadgeStyle}">🔒 Key Saved (Masked)</span>` : ''}</label>
+              <textarea class="form-input env-ssh-key-content" rows="3" placeholder="${escapeHtml(keyPlaceholder)}">${escapeHtml(env.ssh_key_content || '')}</textarea>
+              ${hasSavedKey ? `<div class="env-key-hint" style="${secretHintStyle}color:${(env.ssh_key_content || '').trim() ? '#d29922' : '#8b949e'};">${escapeHtml(keyHintText)}</div>` : ''}
             </div>
 
             <div class="form-item span-2">
@@ -367,9 +391,28 @@
           env.auth_type = this.value;
           renderDeployAppsEditor();
         });
-        envBox.querySelector('.env-password').addEventListener('input', function () { env.password = this.value; });
+        const pwdHintEl = envBox.querySelector('.env-pwd-hint');
+        envBox.querySelector('.env-password').addEventListener('input', function () {
+          env.password = this.value;
+          if (pwdHintEl) {
+            pwdHintEl.textContent = this.value
+              ? 'New password/token entered — will replace the saved value after saving.'
+              : 'Saved password/token is hidden for security. Leave blank to keep existing value unchanged.';
+            pwdHintEl.style.color = this.value ? '#d29922' : '#8b949e';
+          }
+        });
         envBox.querySelector('.env-ssh-key').addEventListener('input', function () { env.ssh_key_path = this.value.trim(); });
-        envBox.querySelector('.env-ssh-key-content').addEventListener('input', function () { env.ssh_key_content = this.value; });
+        const keyHintEl = envBox.querySelector('.env-key-hint');
+        envBox.querySelector('.env-ssh-key-content').addEventListener('input', function () {
+          env.ssh_key_content = this.value;
+          if (keyHintEl) {
+            const hasNewKey = this.value.trim().length > 0;
+            keyHintEl.textContent = hasNewKey
+              ? 'New private key entered — will replace the saved key after saving.'
+              : 'Saved private key is hidden for security. Leave blank to keep existing key unchanged.';
+            keyHintEl.style.color = hasNewKey ? '#d29922' : '#8b949e';
+          }
+        });
         envBox.querySelector('.env-remote-dir').addEventListener('input', function () { env.remote_dir = this.value.trim(); });
         envBox.querySelector('.env-custom-prompt').addEventListener('input', function () { env.custom_prompt = this.value; });
         envBox.querySelector('.env-ignore-files').addEventListener('input', function () { env.ignore_files = this.value; });
@@ -377,7 +420,7 @@
         const btnTestEnv = envBox.querySelector('.btn-test-env');
         const statusSpan = envBox.querySelector('.env-test-status');
         btnTestEnv.addEventListener('click', function () {
-          testDeployEnvConnection(env, btnTestEnv, statusSpan);
+          testDeployEnvConnection(env, btnTestEnv, statusSpan, app.id);
         });
         envBox.querySelector('.btn-del-env').addEventListener('click', function () {
           app.envs.splice(envIdx, 1);

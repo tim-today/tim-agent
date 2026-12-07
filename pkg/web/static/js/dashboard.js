@@ -924,21 +924,236 @@
     }
   });
 
-  // 版本检测与渲染
+  // 版本检测与服务端一键热更新
   const appVersionBadge = document.getElementById('appVersionBadge');
+  const appUpdateBadge = document.getElementById('appUpdateBadge');
   const footerVersionText = document.getElementById('footerVersionText');
   const btnCheckUpdate = document.getElementById('btnCheckUpdate');
   const updateStatusText = document.getElementById('updateStatusText');
 
   let updateChecked = false;
+  let latestReleaseInfo = null;
+  let updatePollingTimer = null;
+  let reconnectPollingTimer = null;
+  let isUpdatingServer = false;
+
+  function formatBytesMB(bytes) {
+    if (!bytes || bytes <= 0) return '';
+    return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+  }
+
+  function renderUpdateButtonIdle() {
+    if (!btnCheckUpdate) return;
+    btnCheckUpdate.disabled = false;
+    if (latestReleaseInfo && latestReleaseInfo.has_update) {
+      btnCheckUpdate.textContent = `🚀 Update (${latestReleaseInfo.latest_version})`;
+      btnCheckUpdate.classList.remove('btn-secondary');
+      btnCheckUpdate.classList.add('btn-primary');
+    } else {
+      btnCheckUpdate.textContent = I18N[currentLang].btn_check_update || '🚀 Update';
+      btnCheckUpdate.classList.remove('btn-primary');
+      btnCheckUpdate.classList.add('btn-secondary');
+    }
+  }
+
+  function stopUpdatePollers() {
+    if (updatePollingTimer) {
+      clearInterval(updatePollingTimer);
+      updatePollingTimer = null;
+    }
+    if (reconnectPollingTimer) {
+      clearInterval(reconnectPollingTimer);
+      reconnectPollingTimer = null;
+    }
+  }
+
+  function waitForServerRestart(targetVersion) {
+    stopUpdatePollers();
+    isUpdatingServer = true;
+    if (btnCheckUpdate) {
+      btnCheckUpdate.disabled = true;
+      btnCheckUpdate.textContent = '🔄 Restarting...';
+    }
+    if (updateStatusText) {
+      updateStatusText.className = 'update-tip has-new';
+      updateStatusText.textContent = `🔄 Server is restarting to ${targetVersion || 'latest version'}...`;
+    }
+
+    let attempts = 0;
+    reconnectPollingTimer = setInterval(async () => {
+      attempts++;
+      try {
+        const res = await fetch('/api/status?_t=' + Date.now(), { cache: 'no-store' });
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.version && (!targetVersion || data.version === targetVersion || attempts >= 4)) {
+            stopUpdatePollers();
+            isUpdatingServer = false;
+            if (updateStatusText) {
+              updateStatusText.className = 'update-tip is-latest';
+              updateStatusText.textContent = `✅ Upgraded to ${data.version}! Reloading...`;
+            }
+            if (btnCheckUpdate) {
+              btnCheckUpdate.textContent = `✅ ${data.version}`;
+            }
+            setTimeout(() => window.location.reload(), 900);
+          }
+        }
+      } catch (_) {
+        // 服务重启瞬间会短暂断开，继续探活
+      }
+      if (attempts > 80) {
+        stopUpdatePollers();
+        isUpdatingServer = false;
+        if (updateStatusText) {
+          updateStatusText.textContent = '⚠️ Restart timed out. Please refresh page to check status.';
+        }
+        renderUpdateButtonIdle();
+      }
+    }, 1500);
+  }
+
+  function applyUpdateProgressStatus(st) {
+    if (!st || !st.state) return;
+    if (st.state === 'idle') {
+      isUpdatingServer = false;
+      stopUpdatePollers();
+      renderUpdateButtonIdle();
+      return;
+    }
+
+    if (st.state === 'failed') {
+      isUpdatingServer = false;
+      stopUpdatePollers();
+      if (updateStatusText) {
+        updateStatusText.className = 'update-tip';
+        updateStatusText.style.color = '#ff7b72';
+        updateStatusText.textContent = '❌ Update failed: ' + (st.error || st.message || 'Unknown error');
+      }
+      renderUpdateButtonIdle();
+      alert('❌ Server update failed (old version preserved):\n' + (st.error || st.message || 'Unknown error'));
+      return;
+    }
+
+    isUpdatingServer = true;
+    if (btnCheckUpdate) btnCheckUpdate.disabled = true;
+    if (appUpdateBadge) appUpdateBadge.disabled = true;
+
+    let label = st.message || 'Updating...';
+    let btnLabel = '⏳ Updating...';
+    if (st.state === 'checking') {
+      btnLabel = '🔍 Checking...';
+    } else if (st.state === 'downloading') {
+      const pct = typeof st.progress === 'number' ? st.progress : 0;
+      const sizeText = st.total_bytes > 0 ? ` (${formatBytesMB(st.downloaded_bytes)}/${formatBytesMB(st.total_bytes)})` : '';
+      btnLabel = `⬇️ ${pct}%`;
+      label = `⬇️ Downloading ${st.asset_name || ''} ${pct}%${sizeText}...`;
+    } else if (st.state === 'verifying') {
+      btnLabel = '🔐 Verifying...';
+      label = '🔐 Verifying integrity, signature & startup check...';
+    } else if (st.state === 'installing') {
+      btnLabel = '📦 Installing...';
+      label = `📦 Replacing binary with ${st.target_version || 'new version'}...`;
+    } else if (st.state === 'restarting') {
+      waitForServerRestart(st.target_version);
+      return;
+    }
+
+    if (btnCheckUpdate) btnCheckUpdate.textContent = btnLabel;
+    if (updateStatusText) {
+      updateStatusText.className = 'update-tip has-new';
+      updateStatusText.style.color = '';
+      updateStatusText.textContent = label;
+    }
+  }
+
+  function startUpdateStatusPolling() {
+    if (updatePollingTimer) return;
+    updatePollingTimer = setInterval(async () => {
+      try {
+        const res = await fetch('/api/version/update/status?_t=' + Date.now(), { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data && data.ok && data.status) {
+          applyUpdateProgressStatus(data.status);
+        }
+      } catch (_) {
+        // 如果已在 installing/restarting 阶段断开，直接切入重连等待
+        if (isUpdatingServer) {
+          waitForServerRestart(latestReleaseInfo && latestReleaseInfo.latest_version);
+        }
+      }
+    }, 900);
+  }
+
+  async function triggerServerSelfUpdate(info) {
+    if (isUpdatingServer) {
+      startUpdateStatusPolling();
+      return;
+    }
+    const targetInfo = info || latestReleaseInfo;
+    if (!targetInfo || !targetInfo.has_update) return;
+
+    if (!targetInfo.can_self_update) {
+      const reason = targetInfo.update_disabled_reason || 'Auto-update is unavailable in current environment.';
+      if (confirm(`⚠️ ${reason}\n\nOpen GitHub Releases to download ${targetInfo.latest_version} manually?`)) {
+        window.open(targetInfo.html_url || 'https://github.com/tim-today/tim-agent/releases', '_blank');
+      }
+      return;
+    }
+
+    const sizeStr = targetInfo.asset_size > 0 ? ` (${formatBytesMB(targetInfo.asset_size)})` : '';
+    const verifyNote = targetInfo.has_checksum ? 'SHA256 + binary startup self-test' : 'Size + binary startup self-test';
+    const confirmMsg =
+      `🚀 Upgrade Tim-Agent Server?\n\n` +
+      `Current: ${targetInfo.current_version}  →  Latest: ${targetInfo.latest_version}\n` +
+      `Runtime: ${targetInfo.runtime_mode_label || targetInfo.runtime_os}\n` +
+      `Package: ${targetInfo.asset_name}${sizeStr}\n` +
+      `Safety: ${verifyNote}\n\n` +
+      `The server will download, verify, replace and restart automatically.`;
+
+    if (!confirm(confirmMsg)) return;
+
+    isUpdatingServer = true;
+    if (btnCheckUpdate) {
+      btnCheckUpdate.disabled = true;
+      btnCheckUpdate.textContent = '⏳ Starting...';
+    }
+    if (appUpdateBadge) appUpdateBadge.disabled = true;
+
+    try {
+      const res = await fetch('/api/version/update', { method: 'POST' });
+      const data = await res.json();
+      if (!data.ok) {
+        isUpdatingServer = false;
+        renderUpdateButtonIdle();
+        alert('❌ Failed to start update: ' + (data.message || 'Unknown error'));
+        return;
+      }
+      if (data.status) {
+        applyUpdateProgressStatus(data.status);
+      }
+      startUpdateStatusPolling();
+    } catch (err) {
+      isUpdatingServer = false;
+      renderUpdateButtonIdle();
+      alert('❌ Request failed: ' + err.message);
+    }
+  }
 
   async function checkForUpdates(manual = false) {
+    if (isUpdatingServer) {
+      startUpdateStatusPolling();
+      return;
+    }
     if (!updateStatusText) return;
     updateStatusText.className = 'update-tip';
+    updateStatusText.style.color = '';
     updateStatusText.textContent = I18N[currentLang].checking_update || 'Checking for updates...';
 
     try {
-      const res = await fetch('/api/version/check');
+      const url = manual ? '/api/version/check?force=1' : '/api/version/check';
+      const res = await fetch(url);
       const data = await res.json();
       if (!data.ok) {
         if (manual) {
@@ -948,26 +1163,38 @@
         return;
       }
 
+      latestReleaseInfo = data;
+
       if (data.has_update) {
         updateStatusText.className = 'update-tip has-new';
         const newVerNotice = (I18N[currentLang].update_available || 'New version available: ') + data.latest_version;
-        updateStatusText.innerHTML = `⭐ <a href="${data.html_url || 'https://github.com/tim-today/tim-agent/releases'}" target="_blank" style="color: #f0883e; text-decoration: underline;">${newVerNotice}</a>`;
-        if (btnCheckUpdate) {
-          btnCheckUpdate.textContent = `🚀 Update (${data.latest_version})`;
-          btnCheckUpdate.classList.remove('btn-secondary');
-          btnCheckUpdate.classList.add('btn-primary');
+        updateStatusText.innerHTML =
+          `⭐ <a href="#" id="footerTriggerUpdateLink" style="color: #f0883e; text-decoration: underline; font-weight: 600;">${newVerNotice} (Click to Upgrade)</a>` +
+          ` · <a href="${data.html_url || 'https://github.com/tim-today/tim-agent/releases'}" target="_blank" style="color: #8b949e; text-decoration: underline;">Notes</a>`;
+        const footerLink = document.getElementById('footerTriggerUpdateLink');
+        if (footerLink) {
+          footerLink.addEventListener('click', (e) => {
+            e.preventDefault();
+            triggerServerSelfUpdate(data);
+          });
         }
+        if (appUpdateBadge) {
+          appUpdateBadge.style.display = 'inline-block';
+          appUpdateBadge.disabled = false;
+          appUpdateBadge.textContent = `⬆️ ${data.latest_version}`;
+          appUpdateBadge.title = `Click to upgrade server to ${data.latest_version} (${data.runtime_mode_label || ''})`;
+        }
+        renderUpdateButtonIdle();
         if (manual) {
-          if (confirm(`🎉 ${newVerNotice}\n\n${I18N[currentLang].click_to_update || 'Click to download update'}`)) {
-            window.open(data.html_url || 'https://github.com/tim-today/tim-agent/releases', '_blank');
-          }
+          await triggerServerSelfUpdate(data);
         }
       } else {
         updateStatusText.className = 'update-tip is-latest';
         updateStatusText.textContent = I18N[currentLang].up_to_date || '✓ Up to date';
-        if (btnCheckUpdate) {
-          btnCheckUpdate.textContent = I18N[currentLang].btn_check_update || '🚀 Update';
+        if (appUpdateBadge) {
+          appUpdateBadge.style.display = 'none';
         }
+        renderUpdateButtonIdle();
         if (manual) {
           alert(I18N[currentLang].up_to_date || 'Currently up to date!');
         }
@@ -977,8 +1204,28 @@
     }
   }
 
+  // 页面加载时同步检查是否已有后台热更新任务在进行中
+  fetch('/api/version/update/status?_t=' + Date.now(), { cache: 'no-store' })
+    .then(r => r.ok ? r.json() : null)
+    .then(data => {
+      if (data && data.ok && data.status && data.status.state && data.status.state !== 'idle' && data.status.state !== 'failed') {
+        applyUpdateProgressStatus(data.status);
+        startUpdateStatusPolling();
+      }
+    })
+    .catch(() => {});
+
   if (btnCheckUpdate) {
-    btnCheckUpdate.addEventListener('click', () => checkForUpdates(true));
+    btnCheckUpdate.addEventListener('click', () => {
+      if (latestReleaseInfo && latestReleaseInfo.has_update && !isUpdatingServer) {
+        triggerServerSelfUpdate(latestReleaseInfo);
+      } else {
+        checkForUpdates(true);
+      }
+    });
+  }
+  if (appUpdateBadge) {
+    appUpdateBadge.addEventListener('click', () => triggerServerSelfUpdate(latestReleaseInfo));
   }
 
   const btnInstallDesktopApp = document.getElementById('btnInstallDesktopApp');

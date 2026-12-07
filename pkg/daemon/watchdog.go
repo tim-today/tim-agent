@@ -42,6 +42,10 @@ func intentionalExitFilePath() string {
 	return filepath.Join(stateDir(), "intentional_exit")
 }
 
+func upgradeRestartFilePath() string {
+	return filepath.Join(stateDir(), "upgrade_restart")
+}
+
 func workerLockFilePath() string {
 	return filepath.Join(stateDir(), "worker.lock")
 }
@@ -125,25 +129,85 @@ func ConsumeIntentionalExit() bool {
 	return false
 }
 
+// MarkUpgradeRestart 标记热更新完成并请求 Supervisor 使用新版二进制平滑重启
+func MarkUpgradeRestart(targetExe string) {
+	_ = os.WriteFile(upgradeRestartFilePath(), []byte(targetExe), 0600)
+	ClearInstanceInfo()
+}
+
+// ConsumeUpgradeRestart 检查并消费热更新重启标记
+func ConsumeUpgradeRestart() (string, bool) {
+	path := upgradeRestartFilePath()
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return "", false
+	}
+	_ = os.Remove(path)
+	return string(data), true
+}
+
+// SpawnRestartProcess 启动新版独立进程（用于热更新后的平滑接管重启）
+func SpawnRestartProcess(targetExe string, args []string) error {
+	if targetExe == "" {
+		var err error
+		targetExe, err = os.Executable()
+		if err != nil {
+			targetExe = os.Args[0]
+		}
+	}
+	cmd := exec.Command(targetExe, args...)
+	cmd.Stdin = nil
+	cmd.Stdout = os.Stdout
+	cmd.Stderr = os.Stderr
+	// 过滤掉旧的 Worker 标记，附带 Respawn 标记避免重启后重复弹出浏览器窗口
+	var env []string
+	for _, kv := range os.Environ() {
+		if kv == EnvWorkerMarker+"=1" {
+			continue
+		}
+		env = append(env, kv)
+	}
+	env = append(env, EnvRespawnMarker+"=1")
+	cmd.Env = env
+	return cmd.Start()
+}
+
 // RunSupervisor 启动外部进程守护监控器
 // 默认常驻保护主工作进程：非用户手动退出（如异常闪退、崩溃、意外中止）时自动在 1 秒内恢复重启，保持原端口与服务不中断
 func RunSupervisor() {
 	IgnoreHangupSignals()
 
 	supLock, err := os.OpenFile(supervisorLockFilePath(), os.O_CREATE|os.O_RDWR, 0600)
+	supLockHeld := false
 	if err == nil {
-		if !TryLockFile(supLock) {
+		attempts := 1
+		if IsRespawnedProcess() {
+			attempts = 40 // 热更新交接重启时等待旧 Supervisor 释放锁（最多 4 秒）
+		}
+		for i := 0; i < attempts; i++ {
+			if TryLockFile(supLock) {
+				supLockHeld = true
+				break
+			}
+			if i+1 < attempts {
+				time.Sleep(100 * time.Millisecond)
+			}
+		}
+		if !supLockHeld {
 			_ = supLock.Close()
 			log.Println("[Supervisor 守护进程] 检测到已有守护进程在运行，当前重复守护进程直接退出。")
 			return
 		}
 		defer func() {
-			UnlockFile(supLock)
-			_ = supLock.Close()
+			if supLockHeld {
+				UnlockFile(supLock)
+				_ = supLock.Close()
+			}
 		}()
 	}
 
 	ClearIntentionalExit()
+	_, _ = ConsumeUpgradeRestart()
 
 	executable, err := os.Executable()
 	if err != nil {
@@ -161,7 +225,7 @@ func RunSupervisor() {
 
 	log.Println("[Supervisor 守护进程] 已就绪，正在守护 Tim-Agent 主服务 (非手动退出将自动重启恢复)...")
 
-	isRespawn := false
+	isRespawn := IsRespawnedProcess()
 	for {
 		cmd := exec.Command(executable, childArgs...)
 		cmd.Stdin = os.Stdin
@@ -191,6 +255,29 @@ func RunSupervisor() {
 		if ConsumeIntentionalExit() {
 			log.Printf("[Supervisor 守护进程] 收到用户手动退出指令，服务已安全停止 (PID: %d)。", childPid)
 			return
+		}
+
+		// 若收到热更新重启指令，释放守护锁并拉起新版二进制作为全新 Supervisor + Worker
+		if newExe, ok := ConsumeUpgradeRestart(); ok {
+			if newExe == "" {
+				newExe = executable
+			}
+			log.Printf("[Supervisor 守护进程] 检测到热更新完成，正在平滑切换至新版进程: %s", newExe)
+			if supLockHeld {
+				UnlockFile(supLock)
+				_ = supLock.Close()
+				supLockHeld = false
+			}
+			if err := SpawnRestartProcess(newExe, args); err == nil {
+				log.Println("[Supervisor 守护进程] 新版守护进程已接管，旧版守护进程安全退出。")
+				return
+			} else {
+				log.Printf("[Supervisor 守护进程] 拉起新版 Supervisor 失败 (%v)，回退直接拉起新版 Worker...", err)
+				executable = newExe
+				isRespawn = true
+				time.Sleep(500 * time.Millisecond)
+				continue
+			}
 		}
 
 		log.Printf("[Supervisor 守护进程] 警告: 工作进程 (PID: %d) 非手动异常退出 (运行耗时: %v, 原因: %v)", childPid, duration, waitErr)

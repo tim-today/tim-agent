@@ -3337,13 +3337,285 @@
     localStorage.removeItem('tim_immersive');
   } catch (e) {}
 
-  // 手机端右上角齿轮：关于软件与版本信息弹窗
+  // 手机端右上角齿轮：关于软件、版本检测与异步热更新弹窗
   const btnAboutModal = document.getElementById('btnAboutModal');
+  const aboutUpdateDot = document.getElementById('aboutUpdateDot');
   const aboutModal = document.getElementById('aboutModal');
   const btnCloseAboutModal = document.getElementById('btnCloseAboutModal');
   const appVersionText = document.getElementById('appVersionText');
+  const aboutVersionUpdatePill = document.getElementById('aboutVersionUpdatePill');
+  const aboutUpdateBanner = document.getElementById('aboutUpdateBanner');
+  const aboutUpdateTitle = document.getElementById('aboutUpdateTitle');
+  const aboutUpdateMeta = document.getElementById('aboutUpdateMeta');
+  const btnTriggerAboutUpdate = document.getElementById('btnTriggerAboutUpdate');
+  const aboutUpdateProgressWrap = document.getElementById('aboutUpdateProgressWrap');
+  const aboutUpdateProgressMsg = document.getElementById('aboutUpdateProgressMsg');
+  const aboutUpdateProgressBar = document.getElementById('aboutUpdateProgressBar');
   const aboutUptime = document.getElementById('aboutUptime');
   const btnCheckUpdateTerminal = document.getElementById('btnCheckUpdateTerminal');
+
+  let termReleaseInfo = null;
+  let termUpdatePollTimer = null;
+  let termRestartPollTimer = null;
+  let termIsUpdating = false;
+
+  function formatSizeMB(bytes) {
+    if (!bytes || bytes <= 0) return '';
+    return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+  }
+
+  function stopTermUpdatePollers() {
+    if (termUpdatePollTimer) {
+      clearInterval(termUpdatePollTimer);
+      termUpdatePollTimer = null;
+    }
+    if (termRestartPollTimer) {
+      clearInterval(termRestartPollTimer);
+      termRestartPollTimer = null;
+    }
+  }
+
+  function renderAboutReleaseInfo(data) {
+    if (!data || !data.ok) return;
+    termReleaseInfo = data;
+    if (appVersionText && data.current_version) {
+      appVersionText.textContent = data.current_version;
+    }
+    if (data.has_update) {
+      if (aboutUpdateDot) aboutUpdateDot.style.display = 'block';
+      if (aboutVersionUpdatePill) {
+        aboutVersionUpdatePill.style.display = 'inline-block';
+        aboutVersionUpdatePill.textContent = `⬆️ ${data.latest_version}`;
+      }
+      if (aboutUpdateBanner) aboutUpdateBanner.style.display = 'block';
+      if (aboutUpdateTitle) {
+        aboutUpdateTitle.textContent = `New version ${data.latest_version} available`;
+      }
+      if (aboutUpdateMeta) {
+        const parts = [];
+        if (data.runtime_mode_label) parts.push(data.runtime_mode_label);
+        if (data.asset_name) parts.push(data.asset_name + (data.asset_size > 0 ? ` (${formatSizeMB(data.asset_size)})` : ''));
+        if (!data.can_self_update && data.update_disabled_reason) {
+          parts.push('⚠️ ' + data.update_disabled_reason);
+        }
+        aboutUpdateMeta.textContent = parts.join(' · ');
+      }
+      if (btnCheckUpdateTerminal && !termIsUpdating) {
+        btnCheckUpdateTerminal.disabled = false;
+        btnCheckUpdateTerminal.textContent = `⬆️ Update (${data.latest_version})`;
+      }
+    } else {
+      if (aboutUpdateDot) aboutUpdateDot.style.display = 'none';
+      if (aboutVersionUpdatePill) aboutVersionUpdatePill.style.display = 'none';
+      if (aboutUpdateBanner) aboutUpdateBanner.style.display = 'none';
+    }
+  }
+
+  function waitForTermServerRestart(targetVersion) {
+    stopTermUpdatePollers();
+    termIsUpdating = true;
+    if (aboutUpdateProgressWrap) aboutUpdateProgressWrap.style.display = 'block';
+    if (aboutUpdateProgressBar) aboutUpdateProgressBar.style.width = '100%';
+    if (aboutUpdateProgressMsg) {
+      aboutUpdateProgressMsg.style.color = '#f0883e';
+      aboutUpdateProgressMsg.textContent = `🔄 Server is restarting to ${targetVersion || 'new version'}...`;
+    }
+    if (btnCheckUpdateTerminal) {
+      btnCheckUpdateTerminal.disabled = true;
+      btnCheckUpdateTerminal.textContent = 'Restarting...';
+    }
+    if (btnTriggerAboutUpdate) btnTriggerAboutUpdate.disabled = true;
+
+    let attempts = 0;
+    termRestartPollTimer = setInterval(async () => {
+      attempts++;
+      try {
+        const res = await fetch('/api/status?_t=' + Date.now(), { cache: 'no-store' });
+        if (res.ok) {
+          const stData = await res.json();
+          if (stData && stData.version && (!targetVersion || stData.version === targetVersion || attempts >= 4)) {
+            stopTermUpdatePollers();
+            termIsUpdating = false;
+            if (aboutUpdateProgressMsg) {
+              aboutUpdateProgressMsg.style.color = '#3fb950';
+              aboutUpdateProgressMsg.textContent = `✅ Upgraded to ${stData.version}! Reloading...`;
+            }
+            if (appVersionText) appVersionText.textContent = stData.version;
+            if (aboutUpdateDot) aboutUpdateDot.style.display = 'none';
+            setTimeout(() => window.location.reload(), 900);
+          }
+        }
+      } catch (_) {
+        // 等待重启恢复
+      }
+      if (attempts > 80) {
+        stopTermUpdatePollers();
+        termIsUpdating = false;
+        if (aboutUpdateProgressMsg) {
+          aboutUpdateProgressMsg.style.color = '#ff7b72';
+          aboutUpdateProgressMsg.textContent = '⚠️ Restart timed out. Please refresh to reconnect.';
+        }
+        if (btnCheckUpdateTerminal) btnCheckUpdateTerminal.disabled = false;
+        if (btnTriggerAboutUpdate) btnTriggerAboutUpdate.disabled = false;
+      }
+    }, 1500);
+  }
+
+  function applyTermUpdateStatus(st) {
+    if (!st || !st.state) return;
+    const dict = TERM_I18N[currentUiLang] || TERM_I18N.en;
+    const origLabel = dict.btn_check_update || 'Check Updates';
+
+    if (st.state === 'idle') {
+      termIsUpdating = false;
+      stopTermUpdatePollers();
+      if (aboutUpdateProgressWrap) aboutUpdateProgressWrap.style.display = 'none';
+      if (btnTriggerAboutUpdate) btnTriggerAboutUpdate.disabled = false;
+      if (btnCheckUpdateTerminal) {
+        btnCheckUpdateTerminal.disabled = false;
+        btnCheckUpdateTerminal.textContent = (termReleaseInfo && termReleaseInfo.has_update)
+          ? `⬆️ Update (${termReleaseInfo.latest_version})`
+          : origLabel;
+      }
+      return;
+    }
+
+    if (st.state === 'failed') {
+      termIsUpdating = false;
+      stopTermUpdatePollers();
+      if (aboutUpdateProgressWrap) aboutUpdateProgressWrap.style.display = 'block';
+      if (aboutUpdateProgressMsg) {
+        aboutUpdateProgressMsg.style.color = '#ff7b72';
+        aboutUpdateProgressMsg.textContent = '❌ Update failed: ' + (st.error || st.message || 'Unknown error');
+      }
+      if (aboutUpdateProgressBar) aboutUpdateProgressBar.style.width = '0%';
+      if (btnTriggerAboutUpdate) btnTriggerAboutUpdate.disabled = false;
+      if (btnCheckUpdateTerminal) {
+        btnCheckUpdateTerminal.disabled = false;
+        btnCheckUpdateTerminal.textContent = (termReleaseInfo && termReleaseInfo.has_update)
+          ? `⬆️ Update (${termReleaseInfo.latest_version})`
+          : origLabel;
+      }
+      return;
+    }
+
+    termIsUpdating = true;
+    if (aboutUpdateProgressWrap) aboutUpdateProgressWrap.style.display = 'block';
+    if (btnTriggerAboutUpdate) btnTriggerAboutUpdate.disabled = true;
+    if (btnCheckUpdateTerminal) btnCheckUpdateTerminal.disabled = true;
+
+    let msg = st.message || 'Updating server...';
+    let pct = typeof st.progress === 'number' ? st.progress : 10;
+    if (st.state === 'checking') {
+      pct = 5;
+      msg = '🔍 Checking latest release...';
+    } else if (st.state === 'downloading') {
+      const sizeStr = st.total_bytes > 0 ? ` (${formatSizeMB(st.downloaded_bytes)}/${formatSizeMB(st.total_bytes)})` : '';
+      msg = `⬇️ Downloading ${st.asset_name || ''} ${pct}%${sizeStr}`;
+    } else if (st.state === 'verifying') {
+      pct = 100;
+      msg = '🔐 Verifying checksum, signature & startup check...';
+    } else if (st.state === 'installing') {
+      pct = 100;
+      msg = `📦 Installing ${st.target_version || 'new version'}...`;
+    } else if (st.state === 'restarting') {
+      waitForTermServerRestart(st.target_version);
+      return;
+    }
+
+    if (aboutUpdateProgressMsg) {
+      aboutUpdateProgressMsg.style.color = '#58a6ff';
+      aboutUpdateProgressMsg.textContent = msg;
+    }
+    if (aboutUpdateProgressBar) {
+      aboutUpdateProgressBar.style.width = `${Math.max(5, Math.min(100, pct))}%`;
+    }
+    if (btnCheckUpdateTerminal) {
+      btnCheckUpdateTerminal.textContent = st.state === 'downloading' ? `⬇️ ${pct}%` : 'Updating...';
+    }
+  }
+
+  function startTermUpdateStatusPolling() {
+    if (termUpdatePollTimer) return;
+    termUpdatePollTimer = setInterval(async () => {
+      try {
+        const res = await fetch('/api/version/update/status?_t=' + Date.now(), { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data && data.ok && data.status) {
+          applyTermUpdateStatus(data.status);
+        }
+      } catch (_) {
+        if (termIsUpdating) {
+          waitForTermServerRestart(termReleaseInfo && termReleaseInfo.latest_version);
+        }
+      }
+    }, 900);
+  }
+
+  async function checkTermUpdateSilent(force) {
+    try {
+      const res = await fetch('/api/version/check' + (force ? '?force=1' : ''));
+      if (!res.ok) return null;
+      const data = await res.json();
+      if (data && data.ok) {
+        renderAboutReleaseInfo(data);
+      }
+      return data;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  async function triggerTermServerUpdate(info) {
+    if (termIsUpdating) {
+      startTermUpdateStatusPolling();
+      return;
+    }
+    const target = info || termReleaseInfo;
+    if (!target || !target.has_update) return;
+
+    if (!target.can_self_update) {
+      const reason = target.update_disabled_reason || 'Auto-update is unavailable in current environment.';
+      if (confirm(`⚠️ ${reason}\n\nOpen GitHub Releases to download ${target.latest_version} manually?`)) {
+        window.open(target.html_url || 'https://github.com/tim-today/tim-agent/releases', '_blank');
+      }
+      return;
+    }
+
+    const sizeStr = target.asset_size > 0 ? ` (${formatSizeMB(target.asset_size)})` : '';
+    const ok = confirm(
+      `🚀 Upgrade Server to ${target.latest_version}?\n\n` +
+      `Current: ${target.current_version} → ${target.latest_version}\n` +
+      `Runtime: ${target.runtime_mode_label || target.runtime_os}\n` +
+      `Package: ${target.asset_name}${sizeStr}\n\n` +
+      `The server will verify integrity, replace itself and restart asynchronously.`
+    );
+    if (!ok) return;
+
+    termIsUpdating = true;
+    if (aboutUpdateProgressWrap) aboutUpdateProgressWrap.style.display = 'block';
+    if (aboutUpdateProgressMsg) {
+      aboutUpdateProgressMsg.style.color = '#58a6ff';
+      aboutUpdateProgressMsg.textContent = '⏳ Starting async server upgrade...';
+    }
+    if (aboutUpdateProgressBar) aboutUpdateProgressBar.style.width = '5%';
+    if (btnTriggerAboutUpdate) btnTriggerAboutUpdate.disabled = true;
+    if (btnCheckUpdateTerminal) btnCheckUpdateTerminal.disabled = true;
+
+    try {
+      const res = await fetch('/api/version/update', { method: 'POST' });
+      const data = await res.json();
+      if (!data.ok) {
+        applyTermUpdateStatus({ state: 'failed', error: data.message || 'Failed to start update' });
+        return;
+      }
+      if (data.status) applyTermUpdateStatus(data.status);
+      startTermUpdateStatusPolling();
+    } catch (err) {
+      applyTermUpdateStatus({ state: 'failed', error: err.message || 'Network error' });
+    }
+  }
 
   function openAboutModal() {
     if (aboutModal) {
@@ -3371,6 +3643,20 @@
           }
         })
         .catch(err => console.error('获取软件信息失败:', err));
+
+      // 打开关于弹窗时自动刷新版本提示与热更新状态
+      checkTermUpdateSilent(false);
+      fetch('/api/version/update/status?_t=' + Date.now(), { cache: 'no-store' })
+        .then(r => r.ok ? r.json() : null)
+        .then(data => {
+          if (data && data.ok && data.status && data.status.state && data.status.state !== 'idle') {
+            applyTermUpdateStatus(data.status);
+            if (data.status.state !== 'failed') {
+              startTermUpdateStatusPolling();
+            }
+          }
+        })
+        .catch(() => {});
     }
   }
 
@@ -3379,6 +3665,9 @@
       aboutModal.style.display = 'none';
     }
   }
+
+  // 进入客户端后静默检查一次是否有服务端更新，在右上角齿轮展示红点提示
+  setTimeout(() => { checkTermUpdateSilent(false); }, 1800);
 
   if (btnAboutModal) {
     btnAboutModal.addEventListener('click', openAboutModal);
@@ -3391,22 +3680,31 @@
       if (e.target === aboutModal) closeAboutModal();
     });
   }
+  if (aboutVersionUpdatePill) {
+    aboutVersionUpdatePill.addEventListener('click', () => triggerTermServerUpdate(termReleaseInfo));
+  }
+  if (btnTriggerAboutUpdate) {
+    btnTriggerAboutUpdate.addEventListener('click', () => triggerTermServerUpdate(termReleaseInfo));
+  }
 
   if (btnCheckUpdateTerminal) {
     btnCheckUpdateTerminal.addEventListener('click', async function () {
+      if (termIsUpdating) return;
+      if (termReleaseInfo && termReleaseInfo.has_update) {
+        await triggerTermServerUpdate(termReleaseInfo);
+        return;
+      }
       const dict = TERM_I18N[currentUiLang] || TERM_I18N.en;
       const origLabel = dict.btn_check_update || 'Check Updates';
       btnCheckUpdateTerminal.disabled = true;
       btnCheckUpdateTerminal.textContent = 'Checking...';
       try {
-        const res = await fetch('/api/version/check');
-        const data = await res.json();
-        if (data.ok) {
+        const data = await checkTermUpdateSilent(true);
+        if (data && data.ok) {
           if (data.has_update) {
-            btnCheckUpdateTerminal.textContent = `New: ${data.latest_version}`;
-            if (confirm(`New Tim-Agent release ${data.latest_version} available!\nOpen GitHub Releases to download?`)) {
-              window.open(data.html_url || 'https://github.com/tim-today/tim-agent/releases', '_blank');
-            }
+            btnCheckUpdateTerminal.disabled = false;
+            btnCheckUpdateTerminal.textContent = `⬆️ Update (${data.latest_version})`;
+            await triggerTermServerUpdate(data);
           } else {
             btnCheckUpdateTerminal.textContent = 'Up to date ✓';
             setTimeout(() => {
@@ -3415,7 +3713,7 @@
             }, 2500);
           }
         } else {
-          alert('Update check failed: ' + (data.error || 'Timeout'));
+          alert('Update check failed: ' + ((data && data.error) || 'Timeout'));
           btnCheckUpdateTerminal.textContent = origLabel;
           btnCheckUpdateTerminal.disabled = false;
         }

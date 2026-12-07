@@ -132,7 +132,9 @@ jobs:
         run: |
           mkdir -p release-assets
           find dist-release -type f -exec cp {} release-assets/ \;
+          (cd release-assets && sha256sum * > checksums.txt)
           ls -lh release-assets/
+          cat release-assets/checksums.txt
 
       - name: Publish Release
         uses: softprops/action-gh-release@v2

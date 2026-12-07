@@ -14,7 +14,7 @@ import (
 )
 
 const (
-	AppVersion     = "v2.2.4"
+	AppVersion     = "v2.2.5"
 	GitHubRepoURL  = "https://github.com/tim-today/tim-agent"
 	GitHubReleases = "https://github.com/tim-today/tim-agent/releases"
 	GitHubAPIURL   = "https://api.github.com/repos/tim-today/tim-agent/releases/latest"
@@ -38,19 +38,21 @@ type AgentPreset struct {
 
 // DeployEnvConfig 单个部署环境配置（如：生产环境、测试环境、本地测试）
 type DeployEnvConfig struct {
-	ID            string `json:"id"`
-	EnvName       string `json:"env_name"`        // 环境名称: 如 "生产环境", "测试环境", "本地测试"
-	Method        string `json:"method"`          // 部署方式: "ssh" (SSH/SCP), "sftp_ftp" (FTP/SFTP), "local_cmd" (仅本地命令)
-	Host          string `json:"host"`            // 服务器 IP 或域名
-	Port          int    `json:"port"`            // 端口 (默认 SSH 22 / FTP 21)
-	Username      string `json:"username"`        // 服务器登录用户名
-	AuthType      string `json:"auth_type"`       // 认证方式: "password" (密码/Token), "ssh_key" (密钥)
-	Password      string `json:"password"`        // 服务器密码或上传 Token
-	SSHKeyPath    string `json:"ssh_key_path"`    // SSH 私钥文件路径
-	SSHKeyContent string `json:"ssh_key_content"` // 直接粘贴的 SSH 私钥证书文本内容
-	RemoteDir     string `json:"remote_dir"`      // 远程服务器目标目录 (如 /var/www/html 或 /data/apk)
-	CustomPrompt  string `json:"custom_prompt"`   // 自定义部署提示词 (多行文本)
-	IgnoreFiles   string `json:"ignore_files"`    // 忽略文件列表 (多行文本，每行一个)
+	ID               string `json:"id"`
+	EnvName          string `json:"env_name"`                      // 环境名称: 如 "生产环境", "测试环境", "本地测试"
+	Method           string `json:"method"`                        // 部署方式: "ssh" (SSH/SCP), "sftp_ftp" (FTP/SFTP), "local_cmd" (仅本地命令)
+	Host             string `json:"host"`                          // 服务器 IP 或域名
+	Port             int    `json:"port"`                          // 端口 (默认 SSH 22 / FTP 21)
+	Username         string `json:"username"`                      // 服务器登录用户名
+	AuthType         string `json:"auth_type"`                     // 认证方式: "password" (密码/Token), "ssh_key" (密钥)
+	Password         string `json:"password"`                      // 服务器密码或上传 Token
+	HasPassword      bool   `json:"has_password,omitempty"`        // 脱敏状态标记：是否已配置密码（仅接口响应使用，不持久化）
+	SSHKeyPath       string `json:"ssh_key_path"`                  // SSH 私钥文件路径
+	SSHKeyContent    string `json:"ssh_key_content"`               // 直接粘贴的 SSH 私钥证书文本内容
+	HasSSHKeyContent bool   `json:"has_ssh_key_content,omitempty"` // 脱敏状态标记：是否已配置私钥文本（仅接口响应使用，不持久化）
+	RemoteDir        string `json:"remote_dir"`                    // 远程服务器目标目录 (如 /var/www/html 或 /data/apk)
+	CustomPrompt     string `json:"custom_prompt"`                 // 自定义部署提示词 (多行文本)
+	IgnoreFiles      string `json:"ignore_files"`                  // 忽略文件列表 (多行文本，每行一个)
 }
 
 // DeployAppConfig 项目下的单个部署应用配置（如：前端H5、后端API、APK打包）
@@ -874,6 +876,9 @@ func (c *Config) UpsertProject(proj ProjectConfig, setActive bool) (ProjectConfi
 				// 若调用方仅修改了基础字段（如终端切换 Agent 时未传 DeployApps），自动保留该项目已有的 DeployApps
 				if proj.DeployApps == nil && len(c.Projects[i].DeployApps) > 0 {
 					proj.DeployApps = c.Projects[i].DeployApps
+				} else if len(proj.DeployApps) > 0 && len(c.Projects[i].DeployApps) > 0 {
+					// 脱敏保护：若前端未填写新密码或新私钥（留空），自动保留原有凭据，防止修改其他属性时被空值覆盖
+					preserveDeploySecrets(c.Projects[i].DeployApps, proj.DeployApps)
 				}
 				c.Projects[i] = proj
 				updated = true
@@ -1034,7 +1039,148 @@ func normalizeProjectSubConfigs(proj *ProjectConfig) {
 			if env.AuthType == "" {
 				env.AuthType = "password"
 			}
+			// 若用户误将私钥文本粘贴至 SSHKeyPath，自动归并到 SSHKeyContent 以受脱敏与 Vault 保护
+			if strings.TrimSpace(env.SSHKeyContent) == "" && strings.Contains(env.SSHKeyPath, "PRIVATE KEY") {
+				env.SSHKeyContent = strings.TrimSpace(env.SSHKeyPath)
+				env.SSHKeyPath = ""
+			}
+			// 派生脱敏标记仅用于 API 响应，不落盘
+			env.HasPassword = false
+			env.HasSSHKeyContent = false
 		}
 	}
+}
+
+// preserveDeploySecrets 在更新部署配置时，对未提供新值（留空）的敏感凭据自动保留服务端原值
+func preserveDeploySecrets(oldApps []DeployAppConfig, newApps []DeployAppConfig) {
+	byAppEnv := make(map[string]DeployEnvConfig)
+	byEnvID := make(map[string]DeployEnvConfig)
+	for _, oldApp := range oldApps {
+		for _, oldEnv := range oldApp.Envs {
+			if oldEnv.ID == "" {
+				continue
+			}
+			if oldApp.ID != "" {
+				byAppEnv[oldApp.ID+"::"+oldEnv.ID] = oldEnv
+			}
+			byEnvID[oldEnv.ID] = oldEnv
+		}
+	}
+
+	for i := range newApps {
+		app := &newApps[i]
+		for j := range app.Envs {
+			env := &app.Envs[j]
+			if env.ID == "" {
+				continue
+			}
+			oldEnv, ok := byAppEnv[app.ID+"::"+env.ID]
+			if !ok {
+				oldEnv, ok = byEnvID[env.ID]
+			}
+			if !ok {
+				continue
+			}
+			if env.Password == "" && oldEnv.Password != "" {
+				env.Password = oldEnv.Password
+			}
+			if strings.TrimSpace(env.SSHKeyContent) == "" && strings.TrimSpace(oldEnv.SSHKeyContent) != "" {
+				env.SSHKeyContent = oldEnv.SSHKeyContent
+			}
+		}
+	}
+}
+
+// SanitizeProjectForClient 返回面向前端接口脱敏后的项目配置副本：
+// 始终清空部署密码与 SSH 私钥明文，仅在 includeSecretFlags 为 true 时通过 has_password / has_ssh_key_content 告知界面是否已配置
+func SanitizeProjectForClient(proj ProjectConfig, includeSecretFlags bool) ProjectConfig {
+	out := proj
+	if len(proj.DeployApps) == 0 {
+		return out
+	}
+	out.DeployApps = make([]DeployAppConfig, len(proj.DeployApps))
+	for i, app := range proj.DeployApps {
+		appCopy := app
+		if len(app.Envs) > 0 {
+			appCopy.Envs = make([]DeployEnvConfig, len(app.Envs))
+			for j, env := range app.Envs {
+				envCopy := env
+				hasPwd := envCopy.Password != ""
+				hasKey := strings.TrimSpace(envCopy.SSHKeyContent) != "" || strings.Contains(envCopy.SSHKeyPath, "PRIVATE KEY")
+				if strings.Contains(envCopy.SSHKeyPath, "PRIVATE KEY") {
+					envCopy.SSHKeyPath = ""
+				}
+				envCopy.Password = ""
+				envCopy.SSHKeyContent = ""
+				envCopy.HasPassword = includeSecretFlags && hasPwd
+				envCopy.HasSSHKeyContent = includeSecretFlags && hasKey
+				appCopy.Envs[j] = envCopy
+			}
+		}
+		out.DeployApps[i] = appCopy
+	}
+	return out
+}
+
+// ResolveDeployEnvSecrets 在测试部署连接时，若请求未填写密码或私钥（留空），自动回填服务端已保存的对应环境凭据
+func (c *Config) ResolveDeployEnvSecrets(projectID, appID string, env DeployEnvConfig) DeployEnvConfig {
+	needPwd := env.Password == ""
+	needKey := strings.TrimSpace(env.SSHKeyContent) == ""
+	if (!needPwd && !needKey) || env.ID == "" {
+		return env
+	}
+
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+
+	findInProject := func(p ProjectConfig) (DeployEnvConfig, bool) {
+		var fallback DeployEnvConfig
+		hasFallback := false
+		for _, app := range p.DeployApps {
+			for _, oldEnv := range app.Envs {
+				if oldEnv.ID != env.ID {
+					continue
+				}
+				if appID != "" && app.ID == appID {
+					return oldEnv, true
+				}
+				if !hasFallback {
+					fallback = oldEnv
+					hasFallback = true
+				}
+			}
+		}
+		return fallback, hasFallback
+	}
+
+	var matched DeployEnvConfig
+	found := false
+	if projectID != "" {
+		for _, p := range c.Projects {
+			if p.ID == projectID {
+				matched, found = findInProject(p)
+				break
+			}
+		}
+	}
+	if !found {
+		for _, p := range c.Projects {
+			if oldEnv, ok := findInProject(p); ok {
+				matched = oldEnv
+				found = true
+				break
+			}
+		}
+	}
+
+	if found {
+		if needPwd && matched.Password != "" {
+			env.Password = matched.Password
+		}
+		if needKey && strings.TrimSpace(matched.SSHKeyContent) != "" {
+			env.SSHKeyContent = matched.SSHKeyContent
+		}
+	}
+	return env
 }
 

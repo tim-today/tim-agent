@@ -16,6 +16,7 @@ import (
 	"github.com/tim-today/tim-agent/pkg/server"
 	"github.com/tim-today/tim-agent/pkg/session"
 	"github.com/tim-today/tim-agent/pkg/tray"
+	"github.com/tim-today/tim-agent/pkg/updater"
 )
 
 const Version = config.AppVersion
@@ -59,6 +60,8 @@ func main() {
 
 	// 初始化 GUI 桌面启动环境 (自动适配 Windows 双击无黑框、补全 macOS/Linux .app/.desktop 的 PATH 环境变量与工作目录)
 	appbundle.InitGUIEnvironment()
+	// 清理 Windows 热更新后残留的旧版本 .old 文件
+	updater.CleanupOldBinary()
 
 	flagPort := flag.Int("port", 0, "监听端口 (默认使用配置文件或 20996)")
 	flagPassword := flag.String("password", "", "访问密码 (可选)")
@@ -146,7 +149,8 @@ func main() {
 	currentCfg := cfg.Get()
 
 	// 若本机已有实例正在运行，绝不多开、绝不覆盖进程、绝不修改端口，直接恢复并打开控制面板页面后退出
-	if !daemon.IsWorkerProcess() && appbundle.WakeExistingInstance(currentCfg.Port) {
+	// （热更新重启交接中的新进程跳过唤醒检测，避免误判即将退出的旧进程）
+	if !daemon.IsWorkerProcess() && !daemon.IsRespawnedProcess() && appbundle.WakeExistingInstance(currentCfg.Port) {
 		return
 	}
 
@@ -156,21 +160,37 @@ func main() {
 		return
 	}
 
-	// 获取工作进程排他锁，防止任何并发多开覆盖
-	workerLock, locked := daemon.AcquireSingleInstanceLock()
+	// 获取工作进程排他锁，防止任何并发多开覆盖（热更新重启交接时短暂等待旧进程释放锁）
+	var workerLock *os.File
+	var locked bool
+	lockAttempts := 1
+	if daemon.IsRespawnedProcess() {
+		lockAttempts = 35 // 最多等待约 5.2 秒
+	}
+	for i := 0; i < lockAttempts; i++ {
+		workerLock, locked = daemon.AcquireSingleInstanceLock()
+		if locked {
+			break
+		}
+		if i+1 < lockAttempts {
+			time.Sleep(150 * time.Millisecond)
+		}
+	}
 	if !locked {
 		if !daemon.IsRespawnedProcess() {
 			_ = tray.OpenURL("http://127.0.0.1:20997/")
 		}
 		return
 	}
-	defer func() {
+	releaseWorkerLock := func() {
 		daemon.ClearInstanceInfo()
 		if workerLock != nil {
 			daemon.UnlockFile(workerLock)
 			_ = workerLock.Close()
+			workerLock = nil
 		}
-	}()
+	}
+	defer releaseWorkerLock()
 
 	activeProj := cfg.GetActiveProject()
 	initCmd := cfg.GetAgentCommand(activeProj.Agent, activeProj.AutoApprove)
@@ -192,6 +212,24 @@ func main() {
 	if err != nil {
 		log.Fatalf("初始化 HTTP 服务失败: %v", err)
 	}
+
+	// 注册热更新完成后的平滑重启回调：优雅释放端口与文件锁后拉起新版本
+	srv.SetUpgradeRestartHandler(func(targetExe string) {
+		log.Printf("[TimAgent 热更新] 正在关闭旧服务以重启至新版本: %s", targetExe)
+		_ = srv.Close()
+		mgr.CloseAll()
+		releaseWorkerLock()
+
+		if daemon.IsWorkerProcess() {
+			daemon.MarkUpgradeRestart(targetExe)
+			os.Exit(0)
+			return
+		}
+		if err := daemon.SpawnRestartProcess(targetExe, os.Args[1:]); err != nil {
+			log.Printf("[TimAgent 热更新] 启动新进程失败: %v", err)
+		}
+		os.Exit(0)
+	})
 
 	go func() {
 		defer func() {

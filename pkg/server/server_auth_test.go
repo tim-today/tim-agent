@@ -480,6 +480,237 @@ func TestRemoteAuthenticatedProjectManagementAPIs(t *testing.T) {
 	}
 }
 
+func TestDeploySecretsMaskingAndPreserveOnUpdate(t *testing.T) {
+	workDir := t.TempDir()
+	vaultBase := t.TempDir()
+	t.Setenv("TIM_AGENT_VAULT_DIR", vaultBase)
+
+	cfg := config.DefaultConfig()
+	cfg.WorkDir = workDir
+	cfg.Password = "ADMIN123"
+	cfg.AuthToken = "tok-mask-test"
+
+	s, err := NewServer(cfg)
+	if err != nil {
+		t.Fatalf("NewServer failed: %v", err)
+	}
+	defer session.GetManager().CloseAll()
+
+	origPwd := "PROD_SECRET_PWD_XYZ!"
+	origKey := "-----BEGIN OPENSSH PRIVATE KEY-----\nTEST_PRIVATE_KEY_PAYLOAD\n-----END OPENSSH PRIVATE KEY-----"
+
+	saveBody, _ := json.Marshal(map[string]any{
+		"id":           "proj_mask_demo",
+		"name":         "脱敏测试项目",
+		"work_dir":     workDir,
+		"agent":        "claude",
+		"auto_approve": false,
+		"set_active":   true,
+		"deploy_apps": []map[string]any{
+			{
+				"id":   "app_api",
+				"name": "Backend API",
+				"type": "backend_api",
+				"envs": []map[string]any{
+					{
+						"id":              "env_prod",
+						"env_name":        "Production",
+						"method":          "ssh",
+						"host":            "10.10.0.1",
+						"port":            22,
+						"username":        "root",
+						"auth_type":       "password",
+						"password":        origPwd,
+						"ssh_key_content": origKey,
+						"remote_dir":      "/srv/api",
+						"custom_prompt":   "initial prompt",
+					},
+				},
+			},
+		},
+	})
+
+	reqSave := httptest.NewRequest("POST", "/api/projects/save", bytes.NewReader(saveBody))
+	reqSave.RemoteAddr = "127.0.0.1:54321"
+	recSave := httptest.NewRecorder()
+	s.handleAPIProjectSave(recSave, reqSave)
+	if recSave.Code != http.StatusOK {
+		t.Fatalf("保存项目失败: %d %s", recSave.Code, recSave.Body.String())
+	}
+
+	// 1. 保存接口响应中绝不能包含明文密码与私钥，应返回 has_password / has_ssh_key_content
+	saveResp := recSave.Body.String()
+	if strings.Contains(saveResp, origPwd) || strings.Contains(saveResp, "TEST_PRIVATE_KEY_PAYLOAD") {
+		t.Fatalf("/api/projects/save 响应泄露了明文密码或私钥: %s", saveResp)
+	}
+	if !strings.Contains(saveResp, `"has_password":true`) || !strings.Contains(saveResp, `"has_ssh_key_content":true`) {
+		t.Fatalf("/api/projects/save 响应缺少脱敏状态标记: %s", saveResp)
+	}
+
+	// 2. 已认证本机访问 /api/status 响应中也必须脱敏并附带状态标记
+	reqStatus := httptest.NewRequest("GET", "/api/status", nil)
+	reqStatus.RemoteAddr = "127.0.0.1:54321"
+	recStatus := httptest.NewRecorder()
+	s.handleAPIStatus(recStatus, reqStatus)
+	statusResp := recStatus.Body.String()
+	if strings.Contains(statusResp, origPwd) || strings.Contains(statusResp, "TEST_PRIVATE_KEY_PAYLOAD") {
+		t.Fatalf("已认证 /api/status 响应不应返回明文密码或私钥")
+	}
+	if !strings.Contains(statusResp, `"has_password":true`) || !strings.Contains(statusResp, `"has_ssh_key_content":true`) {
+		t.Fatalf("已认证 /api/status 响应应包含 has_password / has_ssh_key_content 标记")
+	}
+
+	// 3. 未认证外部访问 /api/status 响应不应返回明文也不应暴露状态标记
+	reqUnauthStatus := httptest.NewRequest("GET", "/api/status", nil)
+	reqUnauthStatus.RemoteAddr = "192.168.1.99:54321"
+	recUnauthStatus := httptest.NewRecorder()
+	s.handleAPIStatus(recUnauthStatus, reqUnauthStatus)
+	unauthResp := recUnauthStatus.Body.String()
+	if strings.Contains(unauthResp, origPwd) || strings.Contains(unauthResp, "TEST_PRIVATE_KEY_PAYLOAD") || strings.Contains(unauthResp, `"has_password":true`) {
+		t.Fatalf("未认证 /api/status 响应不应暴露明文凭据或状态标记")
+	}
+
+	// 4. 修改其他属性（host / custom_prompt）且密码与私钥留空提交，应完整保留服务端原值不被覆盖
+	updateBody, _ := json.Marshal(map[string]any{
+		"id":           "proj_mask_demo",
+		"name":         "脱敏测试项目-已改名",
+		"work_dir":     workDir,
+		"agent":        "claude",
+		"auto_approve": false,
+		"set_active":   true,
+		"deploy_apps": []map[string]any{
+			{
+				"id":   "app_api",
+				"name": "Backend API",
+				"type": "backend_api",
+				"envs": []map[string]any{
+					{
+						"id":              "env_prod",
+						"env_name":        "Production",
+						"method":          "ssh",
+						"host":            "10.10.0.2",
+						"port":            2222,
+						"username":        "root",
+						"auth_type":       "password",
+						"password":        "",
+						"ssh_key_content": "",
+						"remote_dir":      "/srv/api-v2",
+						"custom_prompt":   "updated prompt",
+					},
+				},
+			},
+		},
+	})
+	reqUpdate := httptest.NewRequest("POST", "/api/projects/save", bytes.NewReader(updateBody))
+	reqUpdate.RemoteAddr = "127.0.0.1:54321"
+	recUpdate := httptest.NewRecorder()
+	s.handleAPIProjectSave(recUpdate, reqUpdate)
+	if recUpdate.Code != http.StatusOK {
+		t.Fatalf("更新项目失败: %d %s", recUpdate.Code, recUpdate.Body.String())
+	}
+
+	projMem, ok := cfg.GetProject("proj_mask_demo")
+	if !ok {
+		t.Fatalf("未找到已保存项目")
+	}
+	gotEnv := projMem.DeployApps[0].Envs[0]
+	if gotEnv.Host != "10.10.0.2" || gotEnv.Port != 2222 || gotEnv.CustomPrompt != "updated prompt" {
+		t.Fatalf("其他属性未正确更新: %+v", gotEnv)
+	}
+	if gotEnv.Password != origPwd {
+		t.Fatalf("留空提交时原密码被覆盖，期望 %q，实际 %q", origPwd, gotEnv.Password)
+	}
+	if gotEnv.SSHKeyContent != origKey {
+		t.Fatalf("留空提交时原私钥被覆盖，期望 %q，实际 %q", origKey, gotEnv.SSHKeyContent)
+	}
+
+	// 5. 测试连接留空解析应能自动回填已保存的密码与私钥
+	resolved := cfg.ResolveDeployEnvSecrets("proj_mask_demo", "app_api", config.DeployEnvConfig{
+		ID:       "env_prod",
+		Host:     "10.10.0.2",
+		Password: "",
+	})
+	if resolved.Password != origPwd || resolved.SSHKeyContent != origKey {
+		t.Fatalf("ResolveDeployEnvSecrets 未正确回填已保存凭据: %+v", resolved)
+	}
+
+	// 6. 明确提交新密码与新私钥时应正常覆盖更新
+	newPwd := "NEW_SECRET_PWD_456!"
+	newKey := "-----BEGIN OPENSSH PRIVATE KEY-----\nNEW_PRIVATE_KEY_PAYLOAD\n-----END OPENSSH PRIVATE KEY-----"
+	replaceBody, _ := json.Marshal(map[string]any{
+		"id":           "proj_mask_demo",
+		"name":         "脱敏测试项目-已改名",
+		"work_dir":     workDir,
+		"agent":        "claude",
+		"auto_approve": false,
+		"set_active":   true,
+		"deploy_apps": []map[string]any{
+			{
+				"id":   "app_api",
+				"name": "Backend API",
+				"type": "backend_api",
+				"envs": []map[string]any{
+					{
+						"id":              "env_prod",
+						"env_name":        "Production",
+						"method":          "ssh",
+						"host":            "10.10.0.2",
+						"port":            2222,
+						"username":        "root",
+						"auth_type":       "password",
+						"password":        newPwd,
+						"ssh_key_content": newKey,
+						"remote_dir":      "/srv/api-v2",
+						"custom_prompt":   "updated prompt",
+					},
+				},
+			},
+		},
+	})
+	reqReplace := httptest.NewRequest("POST", "/api/projects/save", bytes.NewReader(replaceBody))
+	reqReplace.RemoteAddr = "127.0.0.1:54321"
+	recReplace := httptest.NewRecorder()
+	s.handleAPIProjectSave(recReplace, reqReplace)
+	if recReplace.Code != http.StatusOK {
+		t.Fatalf("替换凭据保存失败: %d %s", recReplace.Code, recReplace.Body.String())
+	}
+	projMem2, _ := cfg.GetProject("proj_mask_demo")
+	if projMem2.DeployApps[0].Envs[0].Password != newPwd || projMem2.DeployApps[0].Envs[0].SSHKeyContent != newKey {
+		t.Fatalf("提交新密码/新私钥未正确更新: %+v", projMem2.DeployApps[0].Envs[0])
+	}
+}
+
+func TestVersionUpdateEndpointsAuth(t *testing.T) {
+	cfg := config.DefaultConfig()
+	cfg.Password = "TESTPWD1"
+	cfg.AuthToken = "tok-update-auth"
+
+	s, err := NewServer(cfg)
+	if err != nil {
+		t.Fatalf("NewServer failed: %v", err)
+	}
+
+	// 1. 未认证远程调用 POST /api/version/update 应返回 401
+	reqUnauth := httptest.NewRequest("POST", "/api/version/update", nil)
+	reqUnauth.RemoteAddr = "192.168.1.20:54321"
+	recUnauth := httptest.NewRecorder()
+	s.handleAPIVersionUpdate(recUnauth, reqUnauth)
+	if recUnauth.Code != http.StatusUnauthorized {
+		t.Fatalf("未认证远程触发升级应返回 401，实际: %d", recUnauth.Code)
+	}
+
+	// 2. 已认证远程调用 GET /api/version/update/status 应返回 200 及 idle 状态
+	reqStatus := httptest.NewRequest("GET", "/api/version/update/status", nil)
+	reqStatus.RemoteAddr = "192.168.1.20:54321"
+	reqStatus.AddCookie(&http.Cookie{Name: "tim_session", Value: s.cfg.Get().AuthToken})
+	recStatus := httptest.NewRecorder()
+	s.handleAPIVersionUpdateStatus(recStatus, reqStatus)
+	if recStatus.Code != http.StatusOK || !strings.Contains(recStatus.Body.String(), `"state":"idle"`) {
+		t.Fatalf("已认证查询升级状态异常: %d %s", recStatus.Code, recStatus.Body.String())
+	}
+}
+
+
 
 
 

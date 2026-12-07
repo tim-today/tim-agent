@@ -26,6 +26,7 @@ import (
 	"github.com/tim-today/tim-agent/pkg/config"
 	"github.com/tim-today/tim-agent/pkg/network"
 	"github.com/tim-today/tim-agent/pkg/session"
+	"github.com/tim-today/tim-agent/pkg/updater"
 	"github.com/tim-today/tim-agent/pkg/web"
 )
 
@@ -39,6 +40,7 @@ type Server struct {
 	publicPort int
 	mu         sync.RWMutex
 	startTime  time.Time
+	updater    *updater.Manager
 }
 
 func recoveryMiddleware(name string, next http.Handler) http.Handler {
@@ -71,6 +73,7 @@ func NewServer(cfg *config.Config) (*Server, error) {
 			},
 		},
 		startTime: time.Now(),
+		updater:   updater.NewManager(nil),
 	}
 
 	// 当用户在任一项目会话中进行输入或连接时，自动记录该项目为“最近操作的项目”
@@ -81,6 +84,13 @@ func NewServer(cfg *config.Config) (*Server, error) {
 	})
 
 	return s, nil
+}
+
+// SetUpgradeRestartHandler 注入热更新安装完成后的平滑重启回调
+func (s *Server) SetUpgradeRestartHandler(fn func(targetExe string)) {
+	if s.updater != nil {
+		s.updater.SetRestartHandler(fn)
+	}
 }
 
 func (s *Server) AdminPort() int {
@@ -149,6 +159,8 @@ func (s *Server) Start() error {
 	adminMux.HandleFunc("/api/password/regenerate", s.handleAPIRegeneratePassword)
 	adminMux.HandleFunc("/api/sessions/restart", s.handleAPISessionRestart)
 	adminMux.HandleFunc("/api/version/check", s.handleAPIVersionCheck)
+	adminMux.HandleFunc("/api/version/update", s.handleAPIVersionUpdate)
+	adminMux.HandleFunc("/api/version/update/status", s.handleAPIVersionUpdateStatus)
 	adminMux.HandleFunc("/api/app/install", s.handleAPIAppInstall)
 	adminMux.HandleFunc("/api/autostart", s.handleAPIAutoStart)
 	adminMux.HandleFunc("/api/upload", s.handleAPIUpload)
@@ -192,6 +204,8 @@ func (s *Server) Start() error {
 	publicMux.HandleFunc("/api/password/regenerate", s.handleAPIRegeneratePassword)
 	publicMux.HandleFunc("/api/sessions/restart", s.handleAPISessionRestart)
 	publicMux.HandleFunc("/api/version/check", s.handleAPIVersionCheck)
+	publicMux.HandleFunc("/api/version/update", s.handleAPIVersionUpdate)
+	publicMux.HandleFunc("/api/version/update/status", s.handleAPIVersionUpdateStatus)
 	publicMux.HandleFunc("/api/app/install", s.handleAPIAppInstall)
 	publicMux.HandleFunc("/api/autostart", s.handleAPIAutoStart)
 	publicMux.HandleFunc("/api/upload", s.handleAPIUpload)
@@ -531,19 +545,16 @@ func (s *Server) handleAPIStatus(w http.ResponseWriter, r *http.Request) {
 		projectsStatus = append(projectsStatus, ps)
 	}
 
-	// 敏感信息保护：非本机且未经鉴权的访问，隐藏密码、鉴权 Token 与部署服务器凭据
+	// 敏感信息保护：
+	// 1. 无论是否鉴权，面向前端展示的部署密码与 SSH 私钥文本一律脱敏不下发明文（已鉴权时附带 has_password / has_ssh_key_content 状态标记）
+	// 2. 非本机且未经鉴权的访问，额外隐藏登录密码与鉴权 Token
 	isAuthed := isLocalRequest(r) || s.isAuthenticated(r)
+	for i := range cfg.Projects {
+		cfg.Projects[i] = config.SanitizeProjectForClient(cfg.Projects[i], isAuthed)
+	}
 	if !isAuthed {
 		cfg.Password = "******"
 		cfg.AuthToken = ""
-		for i := range cfg.Projects {
-			for j := range cfg.Projects[i].DeployApps {
-				for k := range cfg.Projects[i].DeployApps[j].Envs {
-					cfg.Projects[i].DeployApps[j].Envs[k].Password = ""
-					cfg.Projects[i].DeployApps[j].Envs[k].SSHKeyContent = ""
-				}
-			}
-		}
 	}
 
 	res := map[string]any{
@@ -564,65 +575,45 @@ func (s *Server) handleAPIStatus(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleAPIVersionCheck(w http.ResponseWriter, r *http.Request) {
-	client := &http.Client{
-		Timeout: 5 * time.Second,
-	}
+	force := r.URL.Query().Get("force") == "1" || r.URL.Query().Get("force") == "true"
+	info := s.updater.CheckUpdate(force)
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(info)
+}
 
-	req, err := http.NewRequest("GET", config.GitHubAPIURL, nil)
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+func (s *Server) handleAPIVersionUpdate(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
-	req.Header.Set("User-Agent", "Tim-Agent-App/"+config.AppVersion)
-	req.Header.Set("Accept", "application/vnd.github.v3+json")
-
-	resp, err := client.Do(req)
+	if !s.requireClientAuth(w, r) {
+		return
+	}
+	st, err := s.updater.StartAsyncUpdate()
+	w.Header().Set("Content-Type", "application/json")
 	if err != nil {
-		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(map[string]any{
-			"ok":              false,
-			"current_version": config.AppVersion,
-			"error":           "无法连接至 GitHub 检测版本: " + err.Error(),
+			"ok":      false,
+			"message": err.Error(),
+			"status":  st,
 		})
 		return
 	}
-	defer resp.Body.Close()
+	_ = json.NewEncoder(w).Encode(map[string]any{
+		"ok":     true,
+		"status": st,
+	})
+}
 
-	if resp.StatusCode != http.StatusOK {
-		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(map[string]any{
-			"ok":              false,
-			"current_version": config.AppVersion,
-			"error":           fmt.Sprintf("GitHub 返回状态码: %d", resp.StatusCode),
-		})
+func (s *Server) handleAPIVersionUpdateStatus(w http.ResponseWriter, r *http.Request) {
+	if !s.requireClientAuth(w, r) {
 		return
 	}
-
-	var ghRelease struct {
-		TagName string `json:"tag_name"`
-		Name    string `json:"name"`
-		HTMLURL string `json:"html_url"`
-		Body    string `json:"body"`
-	}
-
-	if err := json.NewDecoder(resp.Body).Decode(&ghRelease); err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
-
-	hasUpdate := false
-	if ghRelease.TagName != "" && ghRelease.TagName != config.AppVersion {
-		hasUpdate = true
-	}
-
+	st := s.updater.GetStatus()
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(map[string]any{
-		"ok":              true,
-		"current_version": config.AppVersion,
-		"latest_version":  ghRelease.TagName,
-		"has_update":      hasUpdate,
-		"html_url":        ghRelease.HTMLURL,
-		"release_notes":   ghRelease.Body,
+		"ok":     true,
+		"status": st,
 	})
 }
 
@@ -793,7 +784,7 @@ func (s *Server) handleAPIProjectSave(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(map[string]any{
 		"ok":        true,
-		"project":   savedProj,
+		"project":   config.SanitizeProjectForClient(savedProj, true),
 		"restarted": restarted,
 	})
 }
@@ -933,7 +924,7 @@ func (s *Server) handleAPIProjectSelect(w http.ResponseWriter, r *http.Request) 
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(map[string]any{
 		"ok":      true,
-		"project": proj,
+		"project": config.SanitizeProjectForClient(proj, true),
 		"session": map[string]any{
 			"id":            sess.ID,
 			"name":          proj.Name,
@@ -1142,11 +1133,16 @@ func (s *Server) handleAPIProjectDeployTest(w http.ResponseWriter, r *http.Reque
 		return
 	}
 
-	var env config.DeployEnvConfig
-	if err := json.NewDecoder(r.Body).Decode(&env); err != nil {
+	var req struct {
+		config.DeployEnvConfig
+		ProjectID string `json:"project_id"`
+		AppID     string `json:"app_id"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
+	env := s.cfg.ResolveDeployEnvSecrets(req.ProjectID, req.AppID, req.DeployEnvConfig)
 
 	w.Header().Set("Content-Type", "application/json")
 
